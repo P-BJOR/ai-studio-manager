@@ -1,0 +1,38 @@
+{
+  "name": "ai-studio-manager",
+  "version": "1.0.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "description": "Local visual manager for AI-first game development",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "node tools/dev.mjs",
+    "dev:server": "npm run dev -w @asm/server",
+    "dev:web": "npm run dev -w @asm/web",
+    "build": "npm run build -w @asm/web",
+    "start": "npm run build && npm run start -w @asm/server",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "tsc -p tsconfig.json --noEmit && tsc -p apps/web/tsconfig.json --noEmit",
+    "validate:plugin": "claude plugin validate packages/monitor-plugin && claude plugin validate .",
+    "monitor:status": "node tools/install-monitor.mjs status",
+    "monitor:install": "node tools/install-monitor.mjs install",
+    "monitor:uninstall": "node tools/install-monitor.mjs uninstall",
+    "test:e2e": "npm run build && playwright test",
+    "desktop": "npm run build && npm start -w @asm/desktop",
+    "desktop:dist": "npm run build && npm run dist -w @asm/desktop"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

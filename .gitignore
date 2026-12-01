@@ -1,0 +1,25 @@
+node_modules/
+dist/
+build/
+coverage/
+*.log
+.env
+.env.*
+*.db
+*.db-wal
+*.db-shm
+spool*.jsonl
+.vite/
+.DS_Store
+Thumbs.db
+# Blender autosave/backup
+*.blend1
+*.blend2
+# Local Claude settings
+.claude/settings.local.json
+test-results/
+playwright-report/
+
+# Desktop app build output (ADR-034)
+apps/desktop/build/
+apps/desktop/dist/

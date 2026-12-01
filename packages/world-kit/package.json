@@ -1,0 +1,14 @@
+{
+  "name": "@asm/world-kit",
+  "version": "0.2.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "description": "Pure TypeScript hex grid math and city layout for the AI Studio Manager world. No rendering dependencies.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@asm/shared": "*"
+  }
+}

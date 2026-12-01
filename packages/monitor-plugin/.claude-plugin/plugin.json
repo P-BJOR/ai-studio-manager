@@ -1,0 +1,12 @@
+{
+  "name": "ai-studio-monitor",
+  "version": "0.1.0",
+  "description": "Read-only activity monitor for AI Studio Manager. Async hooks send sanitized session and tool metadata (no prompts, responses or tool output) to a local app on 127.0.0.1.",
+  "author": {
+    "name": "AI Studio Manager"
+  },
+  "license": "MIT",
+  "network": {
+    "hosts": ["127.0.0.1"]
+  }
+}

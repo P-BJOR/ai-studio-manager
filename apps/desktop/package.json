@@ -1,0 +1,80 @@
+{
+  "name": "@asm/desktop",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AI Studio Manager desktop app (Electron shell, ADR-034)",
+  "main": "main.mjs",
+  "author": "AI Studio Manager",
+  "scripts": {
+    "start": "electron .",
+    "build:server": "vite build --config vite.server.config.ts",
+    "prepare:resources": "node tools/prepare-resources.mjs",
+    "dist": "npm run build:server && npm run prepare:resources && electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "local.aistudiomanager.desktop",
+    "productName": "AI Studio Manager",
+    "copyright": "Copyright (c) 2026 AI Studio Manager contributors. MIT License.",
+    "directories": {
+      "output": "dist",
+      "buildResources": "resources"
+    },
+    "asar": false,
+    "files": [
+      "main.mjs",
+      "preload.cjs",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "build/server",
+        "to": "server"
+      },
+      {
+        "from": "../web/dist",
+        "to": "web"
+      },
+      {
+        "from": "build/monitor",
+        "to": "monitor"
+      },
+      {
+        "from": "resources/icon.png",
+        "to": "icon.png"
+      },
+      {
+        "from": "build/legal",
+        "to": "legal"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "resources/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "AI Studio Manager",
+      "deleteAppDataOnUninstall": false,
+      "license": "build/legal/LICENSE-AND-DISCLAIMER.txt"
+    },
+    "publish": null
+  },
+  "license": "MIT"
+}

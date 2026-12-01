@@ -1,0 +1,8 @@
+{
+  "name": "@asm/monitor-plugin",
+  "version": "0.1.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "description": "Claude Code plugin: sanitizing async hook emitter for AI Studio Manager. Zero runtime dependencies."
+}

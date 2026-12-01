@@ -1,0 +1,17 @@
+{
+  "name": "ai-studio-manager",
+  "owner": {
+    "name": "AI Studio Manager"
+  },
+  "metadata": {
+    "description": "Local marketplace for the AI Studio Manager monitor plugin."
+  },
+  "plugins": [
+    {
+      "name": "ai-studio-monitor",
+      "source": "./packages/monitor-plugin",
+      "description": "Read-only async activity monitor for AI Studio Manager.",
+      "version": "0.1.0"
+    }
+  ]
+}
