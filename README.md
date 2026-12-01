@@ -2,14 +2,23 @@
 
 A local, standalone visual manager for AI-first game development. Each game project becomes a studio building on a modern AI game-studio campus; each production department is a room in that studio; each active Claude Code agent is a worker in those rooms, driven by real session activity.
 
-**Status:** V1.0 (Gate 6 pending). A Windows desktop app with a tray icon, built on live monitoring on a 3D studio campus, a 2D Ops view, a read-only project inventory with previews, a task board, per-project department rules and a command center that starts confirmed Claude Code sessions. See [docs/v1.0-verification.md](docs/v1.0-verification.md) and the [user guide](docs/user-guide.md).
+**Status:** V1.1. A Windows desktop app with a tray icon, built on live monitoring on a 3D studio campus, a 2D Ops view, a read-only project inventory with previews, a task board, per-project department rules and a command center that starts confirmed Claude Code sessions. See [docs/v1.1-verification.md](docs/v1.1-verification.md) and the [user guide](docs/user-guide.md).
 
 ![The studio campus with demo data](docs/images/campus-v1.png)
 
+## What it does
+
+- Your Claude Code sessions as workers in a 3D studio: one studio per registered project, one room per main folder (up to twelve), headquarters in the middle, a courtyard with a fountain where idle workers gather. Works for any kind of project.
+- A room editor to rename, drag, re-link and add or remove rooms.
+- Live status, blockers and an event feed; a 2D view, a task board, a read-only inventory with previews, and a command center for Claude Code sessions you confirm.
+- Small sounds when something needs you and when work is finished, with a volume control and an off switch.
+- A statue of the project's main character in the fountain and small models on pedestals, chosen automatically or by you.
+- Automatic updates from GitHub releases (switchable).
+
 ## Download (Windows 10 or 11)
 
-1. Open the [latest release](../../releases/latest) and download `AI-Studio-Manager-Setup-1.0.0.exe`.
-2. Optionally check it against `SHA256SUMS.txt` from the same release: `Get-FileHash .\AI-Studio-Manager-Setup-1.0.0.exe`.
+1. Open the [latest release](../../releases/latest) and download `AI-Studio-Manager-Setup-1.1.0.exe`.
+2. Optionally check it against `SHA256SUMS.txt` from the same release: `Get-FileHash .\AI-Studio-Manager-Setup-1.1.0.exe`.
 3. Run it. The installer is not code-signed, so SmartScreen asks once: **More info → Run anyway**.
 4. Accept the licence, install (current user only, no administrator rights) and start the app. A short guided tour opens the first time.
 
@@ -22,7 +31,7 @@ npm install
 npm run desktop:dist
 ```
 
-This builds `apps/desktop/dist/AI-Studio-Manager-Setup-1.0.0.exe` and `SHA256SUMS.txt`, a per-user installer (no administrator rights, not code-signed, so SmartScreen asks once). The app keeps running in the tray, can start with Windows (off by default), and installs or removes the monitor plugin from **⚙ Settings** after a confirmation. `npm run desktop` runs the desktop shell from the source tree without installing. See [docs/user-guide.md](docs/user-guide.md).
+This builds `apps/desktop/dist/AI-Studio-Manager-Setup-<version>.exe`, `latest.yml` and `SHA256SUMS.txt`, a per-user installer (no administrator rights, not code-signed, so SmartScreen asks once). The app keeps running in the tray, can start with Windows (off by default), and installs or removes the monitor plugin from **⚙ Settings** after a confirmation. `npm run desktop` runs the desktop shell from the source tree without installing. See [docs/user-guide.md](docs/user-guide.md).
 
 ## Quick start (development)
 
@@ -76,5 +85,12 @@ Runtime data lives in `%LOCALAPPDATA%\AIStudioManager\`. Registered game project
 
 Free software under the [MIT License](LICENSE). Provided as is, without warranty: you use it at your own risk and are responsible for using it in line with the laws and third-party terms that apply to you. See [DISCLAIMER.md](DISCLAIMER.md). Not affiliated with Anthropic or any other company named here. All assets are original work; third-party software licences ship with the installed app.
 
-## Departments
-Studio Headquarters · Environment · Buildings · Props · Characters · Enemies · Animations · Gameplay Programming · World and Lore · VFX · UI · Quality Assurance · Asset Warehouse
+## Rooms
+Headquarters in the middle, up to six rooms on each arm. The rooms are the project's own folders. Demo studios show twelve classic game rooms.
+
+## Publishing a release (maintainers)
+
+1. Raise the version in `package.json`, `apps/web/package.json`, `apps/desktop/package.json` and `apps/server/src/version.ts`.
+2. `npm run desktop:dist` builds `apps/desktop/dist`.
+3. Create a GitHub release with the tag `v<version>` and upload **three** files: `AI-Studio-Manager-Setup-<version>.exe`, its `.exe.blockmap` and `latest.yml` (the installed apps find updates through it), plus `SHA256SUMS.txt`.
+4. A fork changes `build.publish` (owner and repository) in `apps/desktop/package.json`, or its apps will look for updates in this repository.

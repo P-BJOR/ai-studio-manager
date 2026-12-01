@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { DepartmentId, ServerMessage } from '@asm/shared';
+import type { DepartmentId, ServerMessage, Showcase } from '@asm/shared';
 import { emptyState, reduceMessage, type LiveState } from './reduce.ts';
 
 export type ConnectionStatus = 'connecting' | 'open' | 'closed';
@@ -28,6 +28,14 @@ interface UiState {
   /** Settings drawer (V1.0). */
   settingsOpen: boolean;
   openSettings(open: boolean): void;
+  /** Courtyard showcase per project (V1.1): statue and pedestal models. */
+  showcase: Record<string, Showcase>;
+  setShowcase(projectId: string, showcase: Showcase): void;
+  /** Sounds (V1.1): on/off and level 0..1, remembered on this computer. */
+  soundOn: boolean;
+  soundVolume: number;
+  setSoundOn(on: boolean): void;
+  setSoundVolume(volume: number): void;
   /** Guided tour (V1.0); seen is remembered on this computer. */
   tutorialOpen: boolean;
   tutorialSeen: boolean;
@@ -54,6 +62,14 @@ function readPref<T extends string>(key: string, allowed: readonly T[], fallback
     return fallback;
   }
 }
+function readNumber(key: string, fallback: number): number {
+  try {
+    const v = Number(localStorage.getItem(key));
+    return localStorage.getItem(key) !== null && Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : fallback;
+  } catch {
+    return fallback;
+  }
+}
 function writePref(key: string, value: string): void {
   try {
     localStorage.setItem(key, value);
@@ -76,6 +92,19 @@ export const useStore = create<LiveState & UiState>()((set) => ({
   rulesProjectId: null,
   selectedDelegationId: null,
   settingsOpen: false,
+  showcase: {},
+  setShowcase: (projectId, showcase) => set((s) => ({ showcase: { ...s.showcase, [projectId]: showcase } })),
+  soundOn: readPref('asm.sound', ['on', 'off'], 'on') === 'on',
+  soundVolume: readNumber('asm.volume', 0.5),
+  setSoundOn: (soundOn) => {
+    writePref('asm.sound', soundOn ? 'on' : 'off');
+    set({ soundOn });
+  },
+  setSoundVolume: (v) => {
+    const soundVolume = Math.max(0, Math.min(1, v));
+    writePref('asm.volume', String(soundVolume));
+    set({ soundVolume });
+  },
   tutorialOpen: false,
   tutorialSeen: readPref('asm.tutorial', ['done', 'new'], 'new') === 'done',
   openTutorial: (open) => {

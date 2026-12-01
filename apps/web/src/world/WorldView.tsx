@@ -1,11 +1,13 @@
 import { Canvas } from '@react-three/fiber';
 import { Bloom, EffectComposer } from '@react-three/postprocessing';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { departmentById, type InventorySummary } from '@asm/shared';
+import type { InventorySummary } from '@asm/shared';
+import { roomInfo } from '../ui/rooms.ts';
 import { departmentPosition, FLOOR_HEIGHT } from '@asm/world-kit';
 import { useStore } from '../data/store.ts';
 import { Campus } from './campus/Campus.tsx';
 import { Grounds } from './campus/Grounds.tsx';
+import { Showcase, statueKeys } from './campus/Showcase.tsx';
 import { InventoryCrates } from './campus/InventoryCrates.tsx';
 import { CAMPUS, HQ_ROOM_TITLE, ROOM_TITLE } from './campus/palette.ts';
 import { RoomStatus } from './campus/RoomStatus.tsx';
@@ -70,8 +72,9 @@ export default function WorldView() {
   );
 
   // The static campus is rebuilt only when studios are added or removed, or change colour.
-  const campusKey = world.cities.map((c) => `${c.key}:${c.color}:${c.layout.style}`).join('|');
-  const campus: CampusBuild = useMemo(() => buildCampus(world.cities, kit), [campusKey, kit]); // eslint-disable-line react-hooks/exhaustive-deps
+  const statues = useMemo(() => statueKeys(state.showcase), [state.showcase]);
+  const campusKey = world.cities.map((c) => `${c.key}:${c.color}:${c.layout.style}:${c.layout.rooms.map((r) => r.zone + r.departmentId).join('')}:${statues.has(c.key) ? 'S' : ''}`).join('|');
+  const campus: CampusBuild = useMemo(() => buildCampus(world.cities, kit, statues), [campusKey, kit]); // eslint-disable-line react-hooks/exhaustive-deps
   const sun = useMemo(() => {
     const b = worldBounds(world.cities);
     return { cx: b.cx, cz: b.cz, r: b.radius + 14 };
@@ -158,6 +161,7 @@ export default function WorldView() {
         <Grounds cities={world.cities} islands={campus.islands} />
         <Campus build={campus} kit={kit} />
         <InventoryCrates slots={campus.crates} inventories={state.inventories} />
+        <Showcase cities={world.cities} showcase={state.showcase} />
         <RoomStatus cities={world.cities} rooms={campus.rooms} screens={campus.screens} cityKeys={campus.cityKeys} roomNeon={campus.roomNeon} selected={sel} onSelect={selectBuilding} />
 
         {world.agents.map((a) => {
@@ -247,7 +251,8 @@ function buildLabels(
     });
     for (const b of city.buildings) {
       const id = `b:${city.key}:${b.departmentId}`;
-      const dept = departmentById(b.departmentId)!;
+      const dept = roomInfo(city.rooms, b.departmentId);
+      const roomFiles = city.rooms ? inventories[city.key]?.byDepartment[b.departmentId]?.files : b.departmentId === 'warehouse' ? inventories[city.key]?.files : undefined;
       const room = campus.rooms.find((r) => r.main && r.cityKey === city.key && r.departmentId === b.departmentId)?.room;
       const selected = selectedDepartment?.cityKey === city.key && selectedDepartment.departmentId === b.departmentId;
       const status = STATUS_LABEL[b.status];
@@ -264,13 +269,13 @@ function buildLabels(
             <span className="wl-short">{dept.short}</span>
             {(hoverId === id || selected || b.status !== 'idle') && (
               <span className="wl-name" title={dept.name}>
-                {ROOM_TITLE[b.departmentId]}
+                {city.rooms ? dept.name : ROOM_TITLE[b.departmentId]}
               </span>
             )}
             {b.agentCount > 0 && <span className="wl-count">{b.agentCount}</span>}
-            {b.departmentId === 'warehouse' && inventories[city.key] && (
+            {roomFiles !== undefined && inventories[city.key] && (
               <span className="wl-files" title="Files in the project inventory">
-                {inventories[city.key]!.scanning ? 'scanning…' : `${inventories[city.key]!.files.toLocaleString()} files`}
+                {inventories[city.key]!.scanning ? 'scanning…' : `${roomFiles.toLocaleString()} files`}
               </span>
             )}
             {b.status === 'blocked' && <span className="wl-flag">BLOCKED</span>}

@@ -1,4 +1,4 @@
-import type { DepartmentId } from '@asm/shared';
+import type { DepartmentId, RoomLayout } from '@asm/shared';
 import { mulberry32 } from './rng.ts';
 
 /**
@@ -30,35 +30,62 @@ export const PARK_HEIGHT = 0.01;
  *   `u` UI, `v` VFX, `i` animation studio, `q` testing laboratory (QA)
  * An upper-case letter is a door cell of that room: it opens to the neighbouring open area.
  */
-export const STUDIO_BLUEPRINT: readonly string[] = [
+/** Zone letters of the west and east arm rooms, top to bottom (the classic blueprint's letters). */
+const WEST_LETTERS = 'wknobe';
+const EAST_LETTERS = 'lguviq';
+
+/** The fixed top of every studio: headquarters, the lobby and the main door (rows 0-4). */
+const BLUEPRINT_TOP: readonly string[] = [
   'ccccmmmdddddpppssss',
   'ccccmmmdddddpppssss',
   'ccCcmMmddDddpPpsSss',
   'aaaa...........aaaa',
   'aaaa....___....aaaa',
-  'wwww.,,,,,,,,,.llll',
-  'wwwW.,,,,,,,,,.Llll',
-  'wwww.,,,,,,,,,.llll',
-  'kkkk.,,,,,,,,,.gggg',
-  'kkkK.,,,,,,,,,.Gggg',
-  'kkkk.,,,,,,,,,.gggg',
-  'nnnn.,,,,,,,,,.uuuu',
-  'nnnN.,,,,*,,,,.Uuuu',
-  'nnnn.,,,***,,,.uuuu',
-  'oooo.,,,,*,,,,.vvvv',
-  'oooO.,,,,,,,,,.Vvvv',
-  'oooo.,,,,,,,,,.vvvv',
-  'bbbb.,,,,,,,,,.iiii',
-  'bbbB.,,,,,,,,,.Iiii',
-  'bbbb.,,,,,,,,,.iiii',
-  'eeee.,,,,,,,,,.qqqq',
-  'eeeE.,,,,,,,,,.Qqqq',
-  'eeee=,,,,,,,,,=qqqq',
 ];
+
+/** Rows of arm per room (every room is three cells tall). */
+const ROOM_ROWS = 3;
+/** A studio is never shorter than this many rooms per arm, so the fountain plaza fits. */
+const MIN_ARM_ROOMS = 2;
+
+/**
+ * Blueprint of a studio with `west` rooms on the west arm and `east` rooms on the east arm (0-6 each).
+ * The building shrinks with fewer rooms and never grows past six per arm; the full building (6 + 6) is
+ * the classic blueprint.
+ */
+export function studioBlueprint(west: number, east: number): string[] {
+  const w = Math.max(0, Math.min(6, Math.floor(west)));
+  const e = Math.max(0, Math.min(6, Math.floor(east)));
+  const rooms = Math.max(MIN_ARM_ROOMS, w, e);
+  const rows = rooms * ROOM_ROWS;
+  const out = [...BLUEPRINT_TOP];
+  const fountainRow = Math.floor((rows - 2) / 2); // centre row of the plaza, relative to the first arm row
+  for (let r = 0; r < rows; r++) {
+    const side = (count: number, letters: string, isWest: boolean) => {
+      const k = Math.floor(r / ROOM_ROWS);
+      if (k >= count) return { part: '    ', corridor: ' ' };
+      const L = letters[k]!;
+      const mid = r % ROOM_ROWS === 1;
+      const last = r === count * ROOM_ROWS - 1;
+      const part = isWest ? (mid ? L + L + L + L.toUpperCase() : L.repeat(4)) : mid ? L.toUpperCase() + L + L + L : L.repeat(4);
+      return { part, corridor: last ? '=' : '.' };
+    };
+    const a = side(w, WEST_LETTERS, true);
+    const b = side(e, EAST_LETTERS, false);
+    let park = ',,,,,,,,,';
+    if (r === fountainRow - 1 || r === fountainRow + 1) park = ',,,,*,,,,';
+    else if (r === fountainRow) park = ',,,***,,,';
+    out.push(`${a.part}${a.corridor}${park}${b.corridor}${b.part}`);
+  }
+  return out;
+}
+
+export const STUDIO_BLUEPRINT: readonly string[] = studioBlueprint(6, 6);
 
 /** Reception pavilion for sessions outside any registered project (the "unassigned district"). */
 export const RECEPTION_BLUEPRINT: readonly string[] = ['.......', '.......', '..~~~..', '.......', '..___..'];
 
+/** Classic zone → department map (the twelve game rooms). */
 const DEPARTMENT_ZONES: Readonly<Record<string, DepartmentId>> = {
   g: 'gameplay',
   e: 'environment',
@@ -172,9 +199,18 @@ function tileKind(zone: string): TileKind {
   return 'room';
 }
 
-function departmentOfZone(zone: string): DepartmentId | null {
+/** Zone letters of a layout's rooms → their slot ids. */
+function zoneMap(layout: RoomLayout | null | undefined): Readonly<Record<string, DepartmentId>> {
+  if (!layout) return DEPARTMENT_ZONES;
+  const out: Record<string, DepartmentId> = {};
+  layout.west.forEach((r, k) => (out[WEST_LETTERS[k]!] = r.id));
+  layout.east.forEach((r, k) => (out[EAST_LETTERS[k]!] = r.id));
+  return out;
+}
+
+function departmentOfZone(zone: string, zones: Readonly<Record<string, DepartmentId>>): DepartmentId | null {
   if (zone in HQ_ROOMS) return 'hq';
-  return DEPARTMENT_ZONES[zone] ?? null;
+  return zones[zone] ?? null;
 }
 
 export const cellKey = (i: number, j: number): string => `${i},${j}`;
@@ -241,9 +277,10 @@ export function campusCenters(projectCount: number): { projects: { x: number; z:
   return { projects, reception };
 }
 
-export function buildCityLayout(key: string, center: { x: number; z: number }, seed: number, kind: 'project' | 'district' = 'project'): CityLayout {
+export function buildCityLayout(key: string, center: { x: number; z: number }, seed: number, kind: 'project' | 'district' = 'project', roomLayout: RoomLayout | null = null): CityLayout {
   const rand = mulberry32(seed);
-  const plan = kind === 'project' ? STUDIO_BLUEPRINT : RECEPTION_BLUEPRINT;
+  const zones = zoneMap(roomLayout);
+  const plan = kind === 'project' ? (roomLayout ? studioBlueprint(roomLayout.west.length, roomLayout.east.length) : STUDIO_BLUEPRINT) : RECEPTION_BLUEPRINT;
   const depth = plan.length;
   const width = plan[0]!.length;
   const i0 = Math.round(center.x) - Math.floor(width / 2);
@@ -264,7 +301,7 @@ export function buildCityLayout(key: string, center: { x: number; z: number }, s
         z: j * TILE_SIZE,
         kind: tileKind(zone),
         zone,
-        departmentId: kind === 'project' ? departmentOfZone(zone) : null,
+        departmentId: kind === 'project' ? departmentOfZone(zone, zones) : null,
         door: ch !== zone,
         walkable: zone !== '#' && zone !== '*',
         height: zone === ',' || zone === '*' ? PARK_HEIGHT : FLOOR_HEIGHT,
@@ -280,6 +317,7 @@ export function buildCityLayout(key: string, center: { x: number; z: number }, s
   for (const t of tiles.filter((c) => c.zone === '=')) {
     const inward = byKey.has(cellKey(t.i + 1, t.j)) && byKey.get(cellKey(t.i + 1, t.j))!.zone === ',' ? 1 : -1;
     for (const i of [t.i, t.i + inward]) {
+      if (byKey.has(cellKey(i, t.j + 1))) continue;
       const step: CityTile = { i, j: t.j + 1, x: i * TILE_SIZE, z: (t.j + 1) * TILE_SIZE, kind: 'park', zone: ',', departmentId: null, door: false, walkable: true, height: PARK_HEIGHT, variant: 0 };
       tiles.push(step);
       byKey.set(cellKey(step.i, step.j), step);
@@ -392,8 +430,8 @@ export function departmentZone(id: DepartmentId): string {
 
 /** The main room of a department in a city (HQ: the Director's office). */
 export function departmentRoom(layout: CityLayout, id: DepartmentId): Room | undefined {
-  const zone = departmentZone(id);
-  return layout.rooms.find((r) => r.zone === zone);
+  if (id === 'hq') return layout.rooms.find((r) => r.zone === HQ_MAIN_ZONE);
+  return layout.rooms.find((r) => r.departmentId === id);
 }
 
 /**

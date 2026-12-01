@@ -46,8 +46,8 @@ export function CityList() {
           )}
         </button>
         {filter.kind === 'project' && (
-          <button className="row-action ghost" onClick={() => state.openRules(filter.id)} title="Department rules for this project">
-            Rules
+          <button className="row-action ghost" onClick={() => state.openRules(filter.id)} title="Rooms of this studio: folders, names and layout">
+            Rooms
           </button>
         )}
       </li>

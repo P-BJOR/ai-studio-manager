@@ -1,4 +1,4 @@
-import { DEPARTMENT_IDS, type Agent, type AgentState, type DepartmentId } from '@asm/shared';
+import { visibleDepartments, westIds, type Agent, type AgentState, type DepartmentId, type RoomLayout } from '@asm/shared';
 import {
   activityIntensity,
   agentIdentityColor,
@@ -48,6 +48,8 @@ export interface CityModel {
   /** Identity colour of the studio (facade accents, signage, label). */
   color: string;
   layout: CityLayout;
+  /** The studio's rooms (folders, ADR-038); null: the classic twelve game rooms. */
+  rooms: RoomLayout | null;
   buildings: BuildingModel[];
   blockers: number;
   /** 0..1 activity level: working/thinking agents and tool calls in the last 3 minutes. Drives the ground waves. */
@@ -94,9 +96,9 @@ const ART_WING: ReadonlySet<DepartmentId> = new Set(['warehouse', 'characters', 
  * of headquarters wears the lead's coat, the art wing and the tech wing each have their own clothing.
  * HQ subagents and agents without a department dress like the tech wing.
  */
-export function outfitFor(departmentId: DepartmentId | null, isMain: boolean): Outfit {
+export function outfitFor(departmentId: DepartmentId | null, isMain: boolean, artWing: ReadonlySet<DepartmentId> = ART_WING): Outfit {
   if (departmentId === 'hq' && isMain) return 'lead';
-  if (departmentId && ART_WING.has(departmentId)) return 'art';
+  if (departmentId && artWing.has(departmentId)) return 'art';
   return 'tech';
 }
 
@@ -111,11 +113,11 @@ export interface WorldModel {
 }
 
 /** Project order is stable: real projects by creation time, then demo projects, then the unassigned district. */
-export function orderedCityKeys(state: LiveState): { key: string; name: string; isDemo: boolean; seed: number; color: string }[] {
+export function orderedCityKeys(state: LiveState): { key: string; name: string; isDemo: boolean; seed: number; color: string; rooms: RoomLayout | null }[] {
   const projects = Object.values(state.projects).sort((a, b) => Number(a.isDemo) - Number(b.isDemo) || a.createdAt - b.createdAt || a.id.localeCompare(b.id));
   return [
-    ...projects.map((p, i) => ({ key: p.id, name: p.name, isDemo: p.isDemo, seed: p.citySeed, color: cityColor(i) })),
-    { key: UNASSIGNED_KEY, name: 'Unassigned district', isDemo: false, seed: hashString(UNASSIGNED_KEY), color: DISTRICT_COLOR },
+    ...projects.map((p, i) => ({ key: p.id, name: p.name, isDemo: p.isDemo, seed: p.citySeed, color: cityColor(i), rooms: p.layout ?? null })),
+    { key: UNASSIGNED_KEY, name: 'Unassigned district', isDemo: false, seed: hashString(UNASSIGNED_KEY), color: DISTRICT_COLOR, rooms: null },
   ];
 }
 
@@ -131,7 +133,7 @@ export function buildWorld(state: LiveState, now = Date.now()): WorldModel {
 
   const cities: CityModel[] = keys.map((k, i) => {
     const isDistrict = k.key === UNASSIGNED_KEY;
-    const layout = buildCityLayout(k.key, centers[i]!, k.seed, isDistrict ? 'district' : 'project');
+    const layout = buildCityLayout(k.key, centers[i]!, k.seed, isDistrict ? 'district' : 'project', k.rooms);
     const here = liveAgents.filter((a) => cityOfSession(a.sessionId) === k.key);
     const recent = state.activities.filter((a) => now - a.startedAt < HOUR && cityOfSession(a.sessionId) === k.key);
     const recentCalls = recent.filter((a) => now - a.startedAt < ACTIVITY_WINDOW).length;
@@ -142,7 +144,7 @@ export function buildWorld(state: LiveState, now = Date.now()): WorldModel {
       recentCalls * 0.25;
     const buildings: BuildingModel[] = isDistrict
       ? []
-      : DEPARTMENT_IDS.map((id) => {
+      : visibleDepartments(k.rooms).map((id) => {
           const working = here.filter((a) => a.departmentId === id && a.state !== 'idle');
           const blocked = working.some((a) => openBlockerAgents.has(a.agentId));
           const recentCount = recent.filter((a) => a.departmentId === id).length;
@@ -162,6 +164,7 @@ export function buildWorld(state: LiveState, now = Date.now()): WorldModel {
       isDistrict,
       color: k.color,
       layout,
+      rooms: k.rooms,
       buildings,
       blockers: here.filter((a) => openBlockerAgents.has(a.agentId)).length,
       activity: activityIntensity(score),
@@ -180,7 +183,7 @@ export function buildWorld(state: LiveState, now = Date.now()): WorldModel {
     const city = byCity.get(cityKey);
     if (!city) continue;
     // The HQ lead keeps the Director's office, also when idle; other HQ work happens in the lobby (ADR-032).
-    const lead = !city.isDistrict && outfitFor(a.departmentId, a.isMain) === 'lead';
+    const lead = !city.isDistrict && outfitFor(a.departmentId, a.isMain, westIds(city.rooms)) === 'lead';
     const work = a.departmentId ?? 'hq';
     const dept = city.isDistrict ? LOUNGE : lead ? 'hq' : a.state === 'idle' ? LOUNGE : work === 'hq' ? HQ_LOBBY : work;
     const g = `${cityKey}|${dept}`;
@@ -219,8 +222,8 @@ export function buildWorld(state: LiveState, now = Date.now()): WorldModel {
         cell: worldToCell(base.x + offsets[i]!.x, base.z + offsets[i]!.z),
         faceX: base.x,
         faceZ: base.z,
-        outfit: outfitFor(a.departmentId, a.isMain),
-        scale: a.isMain ? (outfitFor(a.departmentId, true) === 'lead' ? LEAD_SCALE : 1) : ASSISTANT_SCALE,
+        outfit: outfitFor(a.departmentId, a.isMain, westIds(city.rooms)),
+        scale: a.isMain ? (outfitFor(a.departmentId, true, westIds(city.rooms)) === 'lead' ? LEAD_SCALE : 1) : ASSISTANT_SCALE,
       };
       agents.push(m);
       byId.set(m.agentId, m);
@@ -252,12 +255,12 @@ export function buildWorld(state: LiveState, now = Date.now()): WorldModel {
       cell: parent.cell,
       faceX: parent.faceX,
       faceZ: parent.faceZ,
-      outfit: outfitFor(a.departmentId ?? parent.departmentId, false),
+      outfit: outfitFor(a.departmentId ?? parent.departmentId, false, westIds(byCity.get(parent.cityKey)?.rooms)),
       scale: ASSISTANT_SCALE,
     });
   }
 
-  return { cities, agents, layoutKey: cities.map((c) => c.key).join('|') };
+  return { cities, agents, layoutKey: cities.map((c) => `${c.key}:${c.layout.depth}`).join('|') };
 }
 
 export function worldBounds(cities: CityModel[]): { cx: number; cz: number; radius: number } {

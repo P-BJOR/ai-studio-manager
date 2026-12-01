@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
+import { removeAllCustom } from './showcase.ts';
 import { z } from 'zod';
 import type { Snapshot } from '@asm/shared';
 import type { Repo } from './store/repo.ts';
@@ -126,6 +127,7 @@ export function registerSettingsRoutes(app: FastifyInstance, deps: SettingsDeps)
     if (!PurgeSchema.safeParse(req.body).success) return reply.code(400).send({ error: `type "${PURGE_PHRASE}" to confirm` });
     deps.beforePurge();
     repo.purgeAll();
+    if (deps.dataDir) await removeAllCustom(deps.dataDir);
     repo.insertAudit({ at: Date.now(), action: 'data.purge', projectId: null, delegationId: null, detail: '{}' });
     deps.afterPurge();
     return reply.code(204).send();

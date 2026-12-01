@@ -1,4 +1,5 @@
-import { DEPARTMENTS, type DepartmentId } from '@asm/shared';
+import type { DepartmentId } from '@asm/shared';
+import { layoutOf, roomsOf } from '../ui/rooms.ts';
 import { openBlockers, sessionMatches, visibleAgents } from '../data/selectors.ts';
 import { useStore } from '../data/store.ts';
 import { agentLabel, STATE_ICON, useNow } from '../ui/format.ts';
@@ -27,7 +28,7 @@ export function DepartmentGrid() {
         Departments <span className="hint">· where agents are working (department mapping is inferred from file paths)</span>
       </h2>
       <div className="dept-grid">
-        {DEPARTMENTS.map((d) => {
+        {roomsOf(layoutOf(state.city.kind === 'project' ? state.projects[state.city.id] : null)).map((d) => {
           const here = byDept.get(d.id) ?? [];
           const blocked = here.some((a) => blockedAgents.has(a.agentId));
           const count = recent.filter((a) => a.departmentId === d.id).length;

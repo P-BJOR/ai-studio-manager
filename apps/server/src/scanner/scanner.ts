@@ -13,7 +13,7 @@ import { classifyDepartment, type PathRule } from '../projector/departments.ts';
 export const IGNORED_DIRS = new Set([
   '.git', '.svn', '.hg', '.vs', '.vscode', '.idea', '.gradle', '.cache', '.next', '.claude',
   'node_modules', '__pycache__', 'library', 'temp', 'obj', 'logs', 'usersettings', 'build', 'builds',
-  'dist', 'out', 'bin', 'intermediate', 'deriveddatacache', 'saved', 'binaries',
+  'dist', 'out', 'bin', 'intermediate', 'deriveddatacache', 'saved', 'binaries', 'test-results', 'coverage',
 ]);
 
 /** File names that may hold credentials: never listed, never previewed (CLAUDE.md hard rule 3). */
@@ -39,6 +39,8 @@ export interface ScanOptions {
   maxFiles?: number;
   /** Department rules for this project (project rules first). */
   rules: PathRule[];
+  /** Folder-room project: only the path rules classify (ADR-038). */
+  strict?: boolean;
   now?: number;
 }
 
@@ -81,7 +83,7 @@ export async function scanProject(projectId: string, root: string, opts: ScanOpt
         }
         const rel = relative(root, file).split(sep).join('/');
         const ext = extname(file).slice(1).toLowerCase();
-        const departmentId: DepartmentId = classifyDepartment({ toolName: 'scan', target: file, projectRoot: root }, opts.rules);
+        const departmentId: DepartmentId = classifyDepartment({ toolName: 'scan', target: file, projectRoot: root, strict: opts.strict }, opts.rules);
         assets.push({ projectId, path: rel, kind: assetKind(ext), ext, size: st.size, mtime: Math.round(st.mtimeMs), departmentId, provenance: 'observed' });
         bytes += st.size;
       });

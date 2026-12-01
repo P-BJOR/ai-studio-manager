@@ -65,11 +65,21 @@ Each milestone ends at a **gate**: a demo to the Director, its acceptance criter
 - Remote permission approvals ("Allow once" / "Deny" from the app): spike S1-S4, `ai-studio-approvals` plugin, approval endpoints, UI card (ADR-019, `docs/proposals/remote-approvals.md`)
 - Activity timeline per agent; optional OpenTelemetry for token and cost (carried over from V0.3)
 
-## V1.0: Standalone desktop application (Gate 6 pending, ADR-034, ADR-035)
+## V1.0: Standalone desktop application (done, Gate 6 approved 2026-12-01, ADR-034, ADR-035)
 - [x] Desktop shell (Electron, ADR-007): server as a sidecar under Electron's Node; tray icon; single instance; window locked to the local app
 - [x] Start with Windows, off by default (Director, 2026-12-01)
 - [x] Installer: NSIS per user, no elevation, unsigned (Director, 2026-12-01)
 - [x] Settings UI: monitor install/uninstall with confirmation and backup, data export, purge with a typed phrase; all audited
 - [x] Docs: user guide (`user-guide.md`), privacy statement (`privacy.md`)
 - [x] V1.0 verification report (`v1.0-verification.md`)
-- [ ] **Gate 6: Release**, the Director runs the installer
+- [x] **Gate 6: approved by the Director (2026-12-01); published on GitHub**
+
+## V1.1: Any project, sounds, courtyard, updates (built, waiting for the Director's check)
+- [x] Rooms are the project's folders, up to twelve; the building shrinks with fewer rooms (ADR-038)
+- [x] Room editor: overview of the horseshoe, drag and drop, link any sub-folder, add and remove rooms
+- [x] Small sounds for attention, a finished step and a finished list, with volume and off switch (ADR-039)
+- [x] Fountain with a few drops; statue of the main character; small project models on pedestals; choose, upload or switch off (ADR-039)
+- [x] Automatic updates from GitHub releases, switchable (ADR-039)
+- [x] The R&D Lab pavilion removed (ADR-036); end doors closed on the courtyard side (ADR-037)
+- [x] V1.1 verification report (`v1.1-verification.md`)
+- [ ] **Gate 7: the Director installs 1.1.0 and approves**

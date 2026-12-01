@@ -7,6 +7,7 @@ import { appendFileSync, existsSync, mkdirSync, statSync, writeFileSync } from '
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createUpdater } from './updater.mjs';
 
 const PORT = 47821;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -18,6 +19,8 @@ const startHidden = process.argv.includes('--hidden');
 
 // Ask Windows for the dedicated GPU (hybrid laptops default to the integrated one).
 app.commandLine.appendSwitch('force_high_performance_gpu');
+// The app's small sounds play without waiting for a click in the window.
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -178,6 +181,17 @@ if (!app.requestSingleInstanceLock()) {
     );
   }
 
+  // Automatic updates (V1.1): status changes are pushed to the window.
+  const updater = createUpdater({
+    settingsFile: join(DATA_DIR, 'desktop.json'),
+    onChange: (status) => win?.webContents.send('asm:update-changed', status),
+  });
+  ipcMain.handle('asm:update-status', () => updater.status());
+  ipcMain.handle('asm:update-check', () => updater.check());
+  ipcMain.handle('asm:update-download', () => updater.download());
+  ipcMain.handle('asm:update-install', () => updater.install());
+  ipcMain.handle('asm:set-auto-update', (_e, on) => updater.setAuto(on === true));
+
   ipcMain.handle('asm:info', () => ({ version: app.getVersion(), packaged: app.isPackaged }));
   ipcMain.handle('asm:get-auto-start', () => autoStart());
   ipcMain.handle('asm:set-auto-start', (_e, on) => setAutoStart(on === true));
@@ -205,6 +219,7 @@ if (!app.requestSingleInstanceLock()) {
       return;
     }
     createWindow();
+    updater.start();
   });
 
   // Keep running in the tray when the window is closed.

@@ -20,16 +20,18 @@ The privacy filter in `packages/monitor-plugin/scripts/emit.mjs` drops every oth
 
 - `~\.claude\sessions\` (the Claude Code session registry), read-only, to show open sessions as *inferred*.
 - `~\.claude\settings.json`, only to see whether the plugin is enabled, and to back it up before an install or uninstall that you confirm.
-- Registered project folders, read-only, for the inventory: file names, sizes and dates. Media previews are served only for inventoried files inside the project. Caches and files with credential-like names are skipped.
+- Registered project folders, read-only: folder names (to make the rooms), and for the inventory file names, sizes and dates. Model files are read only to show them in the courtyard (the statue and pedestal models) and for previews. Media previews are served only for inventoried files inside the project. Caches and files with credential-like names are skipped.
 
 ## What the app writes
 
-- Its own data folder, `%LOCALAPPDATA%\AIStudioManager\` (database, spool file, backups, logs).
+- Its own data folder, `%LOCALAPPDATA%\AIStudioManager\` (database, spool file, backups, logs, models you upload for the fountain, desktop settings).
 - Your Claude Code settings, only when you confirm a plugin install or uninstall in the app or run `npm run monitor:install|uninstall -- --yes`. Each change is backed up and recorded in the audit log.
 - With **Start with Windows** on, one Windows sign-in entry for the app.
 - Game projects: never by the app itself. A command-center session that you start in **Edit files** mode is a Claude Code session; Claude Code edits the project under its own permission rules, and the launch is recorded in the audit log.
 
 ## Network
+
+The one outside connection is the **update check** of the desktop app: it asks github.com for the newest release of this project and downloads it. GitHub sees the usual network details of any download (your IP address and the app version in the request); the app sends nothing else, and nothing about your projects or sessions. Switch it off under ⚙ Settings → Updates. Nothing else leaves the computer.
 
 The server listens on `127.0.0.1` only and refuses browser requests from other origins. The desktop window only shows the local app; other links open in your default browser. The command center uses your existing Claude Code login; the app itself calls no external API.
 

@@ -1,4 +1,4 @@
-import type { Activity, Agent, AssetKind, AssetPage, AuditEntry, Blocker, Delegation, DelegationEvent, DelegationMode, DepartmentId, DepartmentRule, Note, Project, Session } from '@asm/shared';
+import type { Activity, Agent, AssetKind, AssetPage, AuditEntry, Blocker, Delegation, DelegationEvent, DelegationMode, DepartmentId, DepartmentRule, Note, Project, RoomLayout, Session, Showcase, ShowcasePrefs } from '@asm/shared';
 
 export interface RuleExplanation {
   departmentId: DepartmentId;
@@ -59,6 +59,20 @@ export const api = {
     q.set('limit', String(f.limit ?? 40));
     q.set('offset', String(f.offset ?? 0));
     return request<AssetPage>('GET', `/api/projects/${enc(id)}/assets?${q}`);
+  },
+  // ADR-038: rooms from folders
+  projectFolders: (id: string) => request<string[]>('GET', `/api/projects/${enc(id)}/folders`),
+  saveLayout: (id: string, layout: RoomLayout) => request<RoomLayout>('PUT', `/api/projects/${enc(id)}/layout`, layout),
+  autoLayout: (id: string) => request<RoomLayout>('POST', `/api/projects/${enc(id)}/layout/auto`),
+  // ADR-039: courtyard showcase
+  showcase: (id: string) => request<Showcase>('GET', `/api/projects/${enc(id)}/showcase`),
+  saveShowcase: (id: string, prefs: ShowcasePrefs) => request<Showcase>('PUT', `/api/projects/${enc(id)}/showcase`, prefs),
+  removeShowcaseFile: (id: string) => request<Showcase>('DELETE', `/api/projects/${enc(id)}/showcase/custom`),
+  uploadShowcaseFile: async (id: string, file: File): Promise<Showcase> => {
+    const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+    const res = await fetch(`/api/projects/${enc(id)}/showcase/custom?ext=${enc(ext)}`, { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: file });
+    if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? `${res.status} ${res.statusText}`);
+    return (await res.json()) as Showcase;
   },
   defaultRules: () => request<{ department: DepartmentId; globs: string[] }[]>('GET', '/api/rules/defaults'),
   saveRules: (id: string, rules: { pattern: string; departmentId: DepartmentId }[]) => request<DepartmentRule[]>('PUT', `/api/projects/${enc(id)}/rules`, { rules }),

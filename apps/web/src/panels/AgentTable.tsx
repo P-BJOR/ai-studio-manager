@@ -1,4 +1,4 @@
-import { departmentById } from '@asm/shared';
+import { roomInfo } from '../ui/rooms.ts';
 import { visibleAgents } from '../data/selectors.ts';
 import { useStore } from '../data/store.ts';
 import { delegationOfSession } from '../data/selectors.ts';
@@ -56,7 +56,7 @@ export function AgentTable() {
                     <StateBadge state={a.state} />
                     {a.stateProvenance !== a.provenance && <ProvenanceBadge value={a.stateProvenance} />}
                   </td>
-                  <td>{a.departmentId ? departmentById(a.departmentId)?.name : '—'}</td>
+                  <td>{a.departmentId ? roomInfo(project?.layout, a.departmentId).name : '—'}</td>
                   <td className="activity-cell">
                     {a.currentTool ? (
                       <>

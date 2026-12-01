@@ -134,6 +134,9 @@ describe('inventory API (V0.4)', () => {
   it('applies per-project rules to the inventory and to new activities, and explains a path', async () => {
     const { app, scanner, repo, projector } = await makeApp();
     const p = await register(app, fixture());
+    // Custom path rules belong to the classic game rooms; registered studios follow their folders (ADR-038).
+    repo.setLayout(p.id, null);
+    projector.reloadProjects();
     await scanner.scan(p);
     expect(repo.getAsset(p.id, 'Assets/Art/Knights/Knight.blend')!.departmentId).toBe('warehouse');
 

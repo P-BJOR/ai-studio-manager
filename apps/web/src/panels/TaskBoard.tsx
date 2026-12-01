@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import { DEPARTMENTS, departmentById, type DepartmentId, type Note, type Task } from '@asm/shared';
+import type { DepartmentId, Note, Task } from '@asm/shared';
+import { layoutOf, roomInfo, roomsOf } from '../ui/rooms.ts';
 import { api } from '../data/api.ts';
 import { useStore } from '../data/store.ts';
 import { ProvenanceBadge } from '../ui/Badges.tsx';
@@ -93,7 +94,7 @@ function NoteCard({ note, now }: { note: Note; now: number }) {
     <article className={`card note ${note.status}`}>
       <div className="card-top">
         <span className="badge kind-note">NOTE</span>
-        {note.departmentId && <span className="dept-short">{departmentById(note.departmentId)?.short}</span>}
+        {note.departmentId && <span className="dept-short">{roomInfo(layoutOf(note.projectId ? useStore.getState().projects[note.projectId] : null), note.departmentId).short}</span>}
         <span className="hint">{relTime(note.updatedAt, now)}</span>
       </div>
       {editing ? (
@@ -163,7 +164,7 @@ function NewNote({ projectId }: { projectId: string | null }) {
       <input aria-label="New note" placeholder="Write a note for the board…" value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} />
       <select aria-label="Note department" value={dept} onChange={(e) => setDept(e.target.value as DepartmentId | '')}>
         <option value="">Any department</option>
-        {DEPARTMENTS.map((d) => (
+        {roomsOf(layoutOf(forProject ? projects[forProject] : null)).map((d) => (
           <option key={d.id} value={d.id}>{d.name}</option>
         ))}
       </select>

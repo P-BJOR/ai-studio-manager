@@ -42,9 +42,27 @@ Labels show where facts come from: **OBS** (observed from a hook event), **INF**
 
 Other views in the top bar: **Ops 2D**, **Board** (tasks), **Command** (start a confirmed Claude Code session in a registered project, Plan only by default).
 
+## Rooms are your folders
+
+The app works for any kind of project: a game, a house design, a budget, research. When you register a project folder, every main folder becomes a room on one of the two arms of the studio, named after the folder. Headquarters is in the middle; the courtyard with the fountain is between the arms. Work that touches a folder happens in its room; anything else happens in headquarters. A project with few folders gets a smaller building; the building never has more than twelve rooms (six per arm).
+
+Change the rooms under **Rooms** next to the project, or **⚙ Settings → Rooms → Edit rooms…**: the overview shows both arms. Drag a room to another place or the other arm (or use the arrows), rename it, link it to any other folder of the project (type a path such as `Assets/Art`, or pick from the list), add a room or remove one, then **Save rooms**. **Make from folders** starts over from the project's main folders. The app only reads folder names; your project is never changed.
+
 ## Register a project
 
-Type the project folder in **Register project** in the left panel. The app scans the folder read-only for an inventory (models, textures, audio and scripts) and never writes to it. **Rules** on a project lets you change which paths and tools map to which department.
+Type the project folder in **Register project** in the left panel. The app scans the folder read-only for an inventory and never writes to it.
+
+## Sounds
+
+Three short sounds, kept small on purpose: a soft two-note chime when something needs you (a new blocker, a failed order), a small *pling* each time one item of a work list is finished, and a brighter run when a whole list of three or more items, or a command-center order, is finished. Demo data never makes sound. Under **⚙ Settings → Sounds** you can switch sounds off, set the volume and listen to each one. Sounds follow the work lists Claude Code reports through the monitor plugin.
+
+## The courtyard
+
+The fountain has a few slow drops. If the project has a model that clearly looks like its main character (a file called *Hero*, *Player*, *Protagonist* and similar, in .glb, .fbx or .obj), it stands on the fountain as a statue. Small models from the project stand on round pedestals on the lawns. Under **⚙ Settings → Courtyard** you can keep the automatic choice, pick any model of the project, upload your own file (kept in the app's data folder, not in the project), choose nothing, or switch the pedestal models off. Models that are too heavy are skipped so the campus stays smooth.
+
+## Updates
+
+In the installed app, **⚙ Settings → Updates** shows the version. The app looks for a newer release on GitHub a little after start and every few hours, downloads it in the background and installs it when you close the app; a green **Update ready · Restart** button in the top bar installs it right away. Switch automatic updates off there, and **Check now** still works. Version 1.0.0 cannot update itself: install 1.1.0 once by hand.
 
 ## Monitor plugin
 
@@ -61,7 +79,9 @@ All app data lives in `%LOCALAPPDATA%\AIStudioManager\`:
 
 | Path | Contents |
 |---|---|
-| `asm.db` | SQLite database: events, projects, sessions, inventory, tasks, rules, notes, command-center sessions, audit log |
+| `asm.db` | SQLite database: events, projects (with their rooms), sessions, inventory, tasks, notes, courtyard choices, command-center sessions, audit log |
+| `showcase\` | Model files you uploaded for the fountain |
+| `desktop.json` | Desktop settings: automatic updates on or off |
 | `spool.jsonl` | Events the plugin saved while the app was closed |
 | `backups\` | Copies of your Claude Code `settings.json` made before plugin changes |
 | `logs\desktop-server.log` | Output of the server started by the desktop app |

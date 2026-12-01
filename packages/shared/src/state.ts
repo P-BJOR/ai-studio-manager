@@ -1,6 +1,7 @@
 import type { DepartmentId } from './departments.ts';
 import type { DepartmentRule, InventorySummary, Note } from './inventory.ts';
 import type { Delegation } from './delegation.ts';
+import type { RoomLayout } from './rooms.ts';
 
 /**
  * observed  – derived directly from a Claude Code hook event
@@ -35,6 +36,8 @@ export interface Project {
   citySeed: number;
   createdAt: number;
   isDemo: boolean;
+  /** Room layout (ADR-038); null or absent: the classic twelve game rooms. */
+  layout?: RoomLayout | null;
 }
 
 export interface Session {

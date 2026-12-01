@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api } from '../data/api.ts';
 import { useStore } from '../data/store.ts';
 import { relTime, useNow } from '../ui/format.ts';
+import { UpdateBadge } from './UpdateControls.tsx';
 
 export function TopBar() {
   const connection = useStore((s) => s.connection);
@@ -32,7 +33,7 @@ export function TopBar() {
       <div className="brand">
         <span className="brand-mark" aria-hidden="true">⬡</span>
         <span className="brand-name">AI STUDIO MANAGER</span>
-        <span className="brand-version">v{health?.version ?? '1.0.0'}</span>
+        <span className="brand-version">v{health?.version ?? '1.1.0'}</span>
       </div>
 
       <nav className="view-tabs" aria-label="View">
@@ -61,6 +62,7 @@ export function TopBar() {
           Registry: {health?.registry.available ? `${health.registry.liveSessions} live` : 'unavailable'}
         </span>
         <span className="pill muted">{health?.eventsTotal ?? 0} events</span>
+        <UpdateBadge />
       </div>
 
       <div className="demo-controls">

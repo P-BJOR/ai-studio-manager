@@ -10,6 +10,7 @@ import {
   type Asset,
   type AssetKind,
   type DepartmentRule,
+  type RoomLayout,
   type InventorySummary,
   type Note,
 } from '@asm/shared';
@@ -33,12 +34,22 @@ type Row = Record<string, SQLInputValue>;
 /** All data tables (fixed list: never built from input). */
 const DATA_TABLES = [
   'events', 'projects', 'sessions', 'agents', 'activities', 'blockers', 'tasks',
-  'assets', 'scans', 'department_rules', 'notes', 'delegations', 'delegation_events', 'audit_log',
+  'assets', 'scans', 'department_rules', 'notes', 'delegations', 'delegation_events', 'audit_log', 'showcase_prefs',
 ] as const;
 
 const b = (v: unknown): boolean => v === 1 || v === 1n;
 const n = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
 const s = (v: unknown): string | null => (v === null || v === undefined ? null : String(v));
+
+function parseLayout(v: unknown): RoomLayout | null {
+  if (typeof v !== 'string' || !v) return null;
+  try {
+    const parsed = JSON.parse(v) as RoomLayout;
+    return Array.isArray(parsed.west) && Array.isArray(parsed.east) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
 
 function toProject(r: Row): Project {
   return {
@@ -48,6 +59,7 @@ function toProject(r: Row): Project {
     citySeed: Number(r.city_seed),
     createdAt: Number(r.created_at),
     isDemo: b(r.is_demo),
+    layout: parseLayout(r.layout_json),
   };
 }
 
@@ -318,9 +330,12 @@ export class Repo {
   }
   insertProject(p: Project): void {
     this.run(
-      'INSERT INTO projects (id, name, root_path, city_seed, created_at, is_demo) VALUES (?, ?, ?, ?, ?, ?)',
-      p.id, p.name, p.rootPath, p.citySeed, p.createdAt, p.isDemo,
+      'INSERT INTO projects (id, name, root_path, city_seed, created_at, is_demo, layout_json) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      p.id, p.name, p.rootPath, p.citySeed, p.createdAt, p.isDemo, p.layout ? JSON.stringify(p.layout) : null,
     );
+  }
+  setLayout(id: string, layout: RoomLayout | null): void {
+    this.run('UPDATE projects SET layout_json = ? WHERE id = ?', layout ? JSON.stringify(layout) : null, id);
   }
   deleteProject(id: string): void {
     this.run('DELETE FROM projects WHERE id = ?', id);
@@ -332,6 +347,24 @@ export class Repo {
     this.run('DELETE FROM scans WHERE project_id = ?', id);
     this.run('DELETE FROM department_rules WHERE project_id = ?', id);
     this.run('DELETE FROM notes WHERE project_id = ?', id);
+    this.run('DELETE FROM showcase_prefs WHERE project_id = ?', id);
+  }
+
+  // ---- showcase (ADR-039) ----
+  getShowcasePrefs(projectId: string): unknown {
+    const r = this.get('SELECT json FROM showcase_prefs WHERE project_id = ?', projectId);
+    try {
+      return r ? JSON.parse(String(r.json)) : null;
+    } catch {
+      return null;
+    }
+  }
+  setShowcasePrefs(projectId: string, prefs: unknown): void {
+    this.run('INSERT OR REPLACE INTO showcase_prefs (project_id, json) VALUES (?, ?)', projectId, JSON.stringify(prefs));
+  }
+  /** Model files of a project's inventory (glb, fbx, obj), for the showcase. */
+  modelAssets(projectId: string): Asset[] {
+    return this.all("SELECT * FROM assets WHERE project_id = ? AND ext IN ('glb', 'fbx', 'obj')", projectId).map(toAsset);
   }
 
   // ---- inventory (V0.4) ----

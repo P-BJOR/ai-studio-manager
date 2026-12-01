@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { ASSET_KINDS, DEPARTMENTS, departmentById, type Asset, type AssetKind, type DepartmentId } from '@asm/shared';
+import { ASSET_KINDS, type Asset, type AssetKind, type DepartmentId } from '@asm/shared';
 import { api } from '../data/api.ts';
 import { useStore } from '../data/store.ts';
 import { AssetThumb, formatBytes } from '../ui/AssetThumb.tsx';
 import { ProvenanceBadge } from '../ui/Badges.tsx';
 import { relTime, useNow } from '../ui/format.ts';
+import { layoutOf, roomInfo, roomsOf } from '../ui/rooms.ts';
 
 const PAGE = 40;
 
@@ -100,7 +101,7 @@ export function AssetList({ projectId, department }: { projectId: string; depart
         {!department && (
           <select aria-label="Department" value={dept} onChange={(e) => setDept(e.target.value as DepartmentId | '')}>
             <option value="">All departments</option>
-            {DEPARTMENTS.map((d) => (
+            {roomsOf(layoutOf(useStore.getState().projects[projectId])).map((d) => (
               <option key={d.id} value={d.id}>
                 {d.name} {summary.byDepartment[d.id] ? `(${summary.byDepartment[d.id]!.files})` : ''}
               </option>
@@ -124,7 +125,7 @@ export function AssetList({ projectId, department }: { projectId: string; depart
                   <span className="asset-dir">{slash > 0 ? a.path.slice(0, slash) : '/'}</span>
                 </span>
                 <span className="asset-meta">
-                  {!department && <span className="dept-short">{departmentById(a.departmentId)?.short}</span>}
+                  {!department && <span className="dept-short">{roomInfo(layoutOf(useStore.getState().projects[projectId]), a.departmentId).short}</span>}
                   <span>{formatBytes(a.size)}</span>
                   <span className="hint">{relTime(a.mtime, now)}</span>
                 </span>

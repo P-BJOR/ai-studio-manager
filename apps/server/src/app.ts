@@ -19,7 +19,10 @@ import {
   type Project,
   type Snapshot,
 } from '@asm/shared';
-import { DelegationCreateSchema, IngestEventSchema, NoteCreateSchema, NoteUpdateSchema, RulesReplaceSchema, RuleTestSchema } from '@asm/shared/schema';
+import { DelegationCreateSchema, IngestEventSchema, NoteCreateSchema, NoteUpdateSchema, RoomLayoutSchema, RulesReplaceSchema, RuleTestSchema } from '@asm/shared/schema';
+import { applyLayout, checkLayoutFolders } from './layouts.ts';
+import { registerShowcaseRoutes, removeCustomOf } from './showcase.ts';
+import { autoLayout, listFolders } from './scanner/layout.ts';
 import type { DelegationService } from './delegation/runner.ts';
 import { registerSettingsRoutes } from './settings.ts';
 import { DEFAULT_PATH_RULES, explainPath } from './projector/departments.ts';
@@ -183,8 +186,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       citySeed: createHash('sha256').update(norm).digest().readUInt32BE(0),
       createdAt: Date.now(),
       isDemo: false,
+      layout: await autoLayout(rootPath),
     };
     repo.insertProject(project);
+    projector.reloadProjects();
     hub.push([{ entity: 'project', op: 'upsert', data: project }, ...projector.remapSessions()]);
     void deps.scanner?.scan(project);
     return reply.code(201).send(project);
@@ -200,6 +205,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       { entity: 'inventory', op: 'remove', id: p.id },
     ];
     repo.deleteProject(p.id);
+    if (config.dataDir) void removeCustomOf(config.dataDir, p.id);
     projector.invalidateRules(p.id);
     hub.push([{ entity: 'project', op: 'remove', id: p.id }, ...gone, ...projector.remapSessions()]);
     return reply.code(204).send();
@@ -255,6 +261,34 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       .header('x-content-type-options', 'nosniff')
       .header('content-security-policy', "default-src 'none'; sandbox");
     return reply.send(createReadStream(file));
+  });
+
+  if (config.dataDir) registerShowcaseRoutes(app, { repo, dataDir: config.dataDir });
+
+  // ---- ADR-038: room layout (rooms = project folders) ----
+  app.get<{ Params: { id: string } }>('/api/projects/:id/folders', async (req, reply) => {
+    const p = repo.getProject(req.params.id);
+    if (!p || p.isDemo) return reply.code(404).send({ error: 'not found' });
+    return listFolders(p.rootPath);
+  });
+  app.put<{ Params: { id: string } }>('/api/projects/:id/layout', async (req, reply) => {
+    const p = repo.getProject(req.params.id);
+    if (!p || p.isDemo) return reply.code(404).send({ error: 'not found' });
+    const parsed = RoomLayoutSchema.safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: parsed.error.issues[0]?.message ?? 'invalid layout' });
+    const bad = await checkLayoutFolders(p, parsed.data);
+    if (bad) return reply.code(400).send({ error: bad });
+    hub.push(applyLayout(repo, projector, p, parsed.data));
+    void deps.scanner?.scan(p);
+    return parsed.data;
+  });
+  app.post<{ Params: { id: string } }>('/api/projects/:id/layout/auto', async (req, reply) => {
+    const p = repo.getProject(req.params.id);
+    if (!p || p.isDemo) return reply.code(404).send({ error: 'not found' });
+    const layout = await autoLayout(p.rootPath);
+    hub.push(applyLayout(repo, projector, p, layout));
+    void deps.scanner?.scan(p);
+    return layout;
   });
 
   // ---- V0.4 per-project department rules ----

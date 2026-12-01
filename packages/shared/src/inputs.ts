@@ -52,3 +52,28 @@ export const DelegationCreateSchema = z
   })
   .strict();
 export type DelegationCreate = z.infer<typeof DelegationCreateSchema>;
+
+/**
+ * Room layout of a studio (ADR-038). Folders are project-relative, forward slashes, no `..` segments;
+ * the server also checks that each one is an existing folder inside the project.
+ */
+const FolderPath = z
+  .string()
+  .trim()
+  .min(1)
+  .max(400)
+  .refine((p) => !/[\\0:*?"<>|]/.test(p) && !p.startsWith('/') && !p.split('/').some((s) => s === '..' || s === '' || s === '.'), 'a folder inside the project, with forward slashes');
+const RoomEntrySchema = z.object({ id: Department.exclude(['hq']), label: z.string().trim().min(1).max(40), folder: FolderPath.nullable() }).strict();
+export const RoomLayoutSchema = z
+  .object({ west: z.array(RoomEntrySchema).max(6), east: z.array(RoomEntrySchema).max(6) })
+  .strict()
+  .refine((l) => new Set([...l.west, ...l.east].map((r) => r.id)).size === l.west.length + l.east.length, 'each room slot can be used once');
+
+/** The Director's choice for a studio's showcase (V1.1, ADR-039). */
+export const ShowcasePrefsSchema = z
+  .object({
+    statue: z.enum(['auto', 'none', 'asset', 'custom']),
+    assetPath: z.string().max(1024).nullable(),
+    decor: z.enum(['auto', 'none']),
+  })
+  .strict();

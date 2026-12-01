@@ -320,3 +320,30 @@ a.button-link:hover { border-color: var(--cyan); }
 .tutorial-dots span { width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
 .tutorial-dots span.on { background: var(--cyan); }
 .tutorial-skip { margin-left: auto; }
+
+/* ---- ADR-038: room editor ---- */
+.room-editor { width: min(560px, 100vw); }
+.room-map { border: 1px solid var(--line); border-radius: var(--radius); padding: 8px; margin: 10px 0; background: var(--bg-2); }
+.room-hq { text-align: center; font-size: 12px; color: var(--muted); border: 1px dashed var(--line); border-radius: 6px; padding: 6px; margin-bottom: 8px; }
+.room-arms { display: grid; grid-template-columns: 1fr 54px 1fr; gap: 6px; align-items: start; }
+.room-col h4 { margin: 0 0 6px; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.room-col ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.room-col.dropping { outline: 1px dashed var(--cyan); outline-offset: 2px; border-radius: 6px; }
+.room-tile { background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 6px; display: flex; flex-direction: column; gap: 4px; cursor: grab; }
+.room-tile.dragging { opacity: 0.4; }
+.room-tile-head { display: flex; gap: 2px; align-items: center; }
+.room-tile-head input { flex: 1; min-width: 0; }
+.room-tile-head button { padding: 1px 5px; min-width: 22px; }
+.room-tile > input { width: 100%; font-size: 12px; }
+.room-tile .grip { color: var(--muted); cursor: grab; padding-right: 2px; }
+.room-add { width: 100%; margin-top: 6px; }
+.room-courtyard { align-self: stretch; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 6px; background: color-mix(in srgb, #4ade80 12%, transparent); font-size: 20px; }
+.room-courtyard small { font-size: 9px; color: var(--muted); }
+
+/* ---- V1.1: courtyard settings ---- */
+.showcase-settings { border-top: 1px solid var(--line); padding-top: 6px; margin-top: 6px; }
+.showcase-settings h4 { margin: 0 0 4px; font-size: 13px; }
+.showcase-settings select { max-width: 100%; font-size: 12px; }
+
+/* ---- V1.1: update badge ---- */
+button.pill.update-ready { border-color: var(--green); color: var(--green); background: color-mix(in srgb, var(--green) 14%, transparent); cursor: pointer; }

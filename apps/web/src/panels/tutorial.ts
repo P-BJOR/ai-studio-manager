@@ -13,7 +13,7 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
   {
     title: 'Welcome to AI Studio Manager',
     body: [
-      'This app shows your Claude Code work as a game-studio campus. It watches what your sessions do and maps it to the departments of your game projects.',
+      'This app shows your Claude Code work as a studio campus. It watches what your sessions do and maps it to the rooms of your projects, whatever kind of project they are.',
       'Everything runs on this computer. Nothing is sent to the internet, and your project folders are only read, never changed by the app.',
       'This short tour shows the main parts. You can open it again at any time with the Tutorial button in the top bar.',
     ],
@@ -22,8 +22,8 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     title: 'The studio campus',
     target: '.world',
     body: [
-      'Each registered project is a studio on its own island. The rooms are departments: tech on one side, art and content on the other, headquarters in the middle.',
-      'Workers are Claude Code sessions. They walk to the room they work in, and gather at the fountain park when they are idle.',
+      'Each registered project is a studio on its own island. Headquarters is in the middle; every room on the two arms shows one folder of the project.',
+      'Workers are Claude Code sessions. They walk to the room of the folder they work in, and gather at the fountain park when they are idle.',
       'Left-drag to orbit, right-drag to pan, press the wheel to orbit around the point under the pointer, scroll to zoom. Click a worker to follow it, or a room to inspect it.',
     ],
   },
@@ -31,7 +31,7 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     title: 'Projects',
     target: '.cities',
     body: [
-      'Your projects are listed here. Click one to fly to its studio. Rules lets you change which folders and tools count for which department.',
+      'Your projects are listed here. Click one to fly to its studio. Rooms opens the layout: rename rooms, drag them to another place or arm, and link each room to any folder of the project.',
       'Reception collects sessions that run outside any registered project.',
     ],
   },
@@ -39,7 +39,7 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     title: 'Register a project',
     target: '.cities form.register',
     body: [
-      'Type the folder of a game project and press Register. The app scans it read-only for an inventory of models, textures, audio and scripts, and builds a studio for it.',
+      'Type the folder of any project (a game, a house design, a budget) and press Register. The app reads its folder names to make the rooms, scans it read-only for an inventory, and builds a studio for it.',
       'Only register folders you have the right to use.',
     ],
   },
@@ -87,7 +87,7 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     target: '.settings-button',
     body: [
       'Install the monitor plugin here to see live Claude Code activity. You confirm every change, and your Claude Code settings are backed up first.',
-      'Settings also has start with Windows (desktop app), data export and deleting all app data.',
+      'Settings also has sounds (volume and off switch), the room layout, what stands in the fountain, automatic updates and start with Windows (desktop app), data export and deleting all app data.',
     ],
   },
   {

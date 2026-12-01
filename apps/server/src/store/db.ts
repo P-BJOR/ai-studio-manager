@@ -186,6 +186,15 @@ const MIGRATIONS: string[] = [
     detail        TEXT NOT NULL
   );
   `,
+  /* 4: room layout per project (ADR-038); null = the classic twelve game rooms */ `
+  ALTER TABLE projects ADD COLUMN layout_json TEXT;
+  `,
+  /* 5: showcase choices per project (ADR-039) */ `
+  CREATE TABLE showcase_prefs (
+    project_id TEXT PRIMARY KEY,
+    json       TEXT NOT NULL
+  );
+  `,
 ];
 
 export function openDatabase(path: string): DatabaseSync {

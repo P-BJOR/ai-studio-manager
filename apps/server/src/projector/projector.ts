@@ -9,7 +9,7 @@ import type {
   Session,
 } from '@asm/shared';
 import { publicAgent, type AgentRow, type Repo } from '../store/repo.ts';
-import { classifyDepartment, DEFAULT_PATH_RULES, rulesWithProject, type PathRule } from './departments.ts';
+import { classifyDepartment, DEFAULT_PATH_RULES, layoutRules, rulesWithProject, type PathRule } from './departments.ts';
 import { mapProject } from './paths.ts';
 
 export type EventOrigin = 'hook' | 'demo';
@@ -42,10 +42,16 @@ export class Projector {
     if (!projectId) return DEFAULT_PATH_RULES;
     let rules = this.ruleCache.get(projectId);
     if (!rules) {
-      rules = rulesWithProject(this.repo.rulesForProject(projectId));
+      const layout = this.projects.find((p) => p.id === projectId)?.layout;
+      rules = layout ? layoutRules(layout) : rulesWithProject(this.repo.rulesForProject(projectId));
       this.ruleCache.set(projectId, rules);
     }
     return rules;
+  }
+
+  /** True for folder-room studios: their rooms follow the project's folders, not game heuristics. */
+  isFolderProject(projectId: string | null): boolean {
+    return projectId !== null && Boolean(this.projects.find((p) => p.id === projectId)?.layout);
   }
 
   /** Call after a project's rules change. */
@@ -168,6 +174,7 @@ export class Projector {
           commandHead: ev.commandHead ?? null,
           agentType: agent.agentType,
           projectRoot: project?.rootPath ?? null,
+          strict: this.isFolderProject(project?.id ?? null),
         }, this.rulesFor(project?.id ?? null));
         if (existing) {
           // PostToolUse arrived first: complete the record, do not mark the agent as working.
@@ -215,6 +222,7 @@ export class Projector {
             commandHead: ev.commandHead ?? null,
             agentType: agent.agentType,
             projectRoot: project?.rootPath ?? null,
+            strict: this.isFolderProject(project?.id ?? null),
           }, this.rulesFor(project?.id ?? null));
           const act = this.repo.insertActivity({
             agentId: agent.agentId,

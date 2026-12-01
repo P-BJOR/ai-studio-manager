@@ -1,4 +1,4 @@
-import type { DepartmentId, DepartmentRule } from '@asm/shared';
+import { layoutRooms, type DepartmentId, type DepartmentRule, type RoomLayout } from '@asm/shared';
 import { matchGlob } from './glob.ts';
 import { relativeTo } from './paths.ts';
 
@@ -46,9 +46,17 @@ export interface ClassifyInput {
   commandHead?: string | null;
   agentType?: string | null;
   projectRoot?: string | null;
+  /** Folder-room projects (ADR-038): only the path rules decide; no game-specific heuristics. */
+  strict?: boolean;
 }
 
 export function classifyDepartment(input: ClassifyInput, rules: PathRule[] = DEFAULT_PATH_RULES): DepartmentId {
+  if (input.strict) {
+    if (!input.target) return 'hq';
+    const rel = relativeTo(input.target, input.projectRoot ?? null);
+    for (const rule of rules) if (rule.globs.some((g) => matchGlob(rel, g))) return rule.department;
+    return 'hq';
+  }
   if (input.agentType) {
     const words = input.agentType.replace(/[-_:]/g, ' ');
     for (const r of AGENT_TYPE_RULES) if (r.re.test(words)) return r.department;
@@ -92,4 +100,21 @@ export function explainPath(relPath: string, projectRules: DepartmentRule[]): Ru
     if (g) return { departmentId: rule.department, source: 'default', ruleId: null, pattern: g };
   }
   return { departmentId: 'hq', source: 'fallback', ruleId: null, pattern: null };
+}
+
+/**
+ * Path rules of a folder-room studio (ADR-038): every room with a linked folder claims everything below
+ * it; deeper folders are checked first, so a room linked to a subfolder wins over its parent folder.
+ */
+export function layoutRules(layout: RoomLayout): PathRule[] {
+  const depth = (f: string) => f.split('/').length;
+  return layoutRooms(layout)
+    .filter((r) => r.folder)
+    .sort((a, b) => depth(b.folder!) - depth(a.folder!))
+    .map((r) => ({ department: r.id, globs: [`${escapeGlob(r.folder!)}/**`] }));
+}
+
+/** Folder names may hold glob characters; match them literally. */
+function escapeGlob(folder: string): string {
+  return folder.replace(/[*?{}]/g, '?');
 }

@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
@@ -71,22 +71,34 @@ test('3D campus renders live demo data and inspection works', async ({ page, req
   await card.getByRole('button', { name: '✓ Done' }).click();
   await expect(page.locator('.card.note.done', { hasText: 'E2E note' })).toBeVisible();
 
-  // V0.4: the rule editor tests a path against an unsaved rule and saves it.
-  await page.locator('.city-item', { hasText: 'Sky Docks (Demo)' }).getByRole('button', { name: 'Rules' }).click();
-  await page.getByRole('button', { name: '+ Add rule' }).click();
-  await page.getByLabel('Rule 1 pattern').fill('Assets/Enemies/Boss/**');
-  await page.getByLabel('Rule 1 department').selectOption('characters');
-  await page.getByLabel('Path to test').fill('Assets/Enemies/Boss/Kraken.fbx');
-  await expect(page.locator('.rule-result')).toContainText('Characters');
-  await page.getByRole('button', { name: 'Save rules' }).click();
-  await expect(page.getByLabel('Department rules')).toContainText('Saved');
-  await page.getByLabel('Close rules').click();
+  // ADR-038: a registered project gets one room per main folder; the room editor renames, moves and saves them.
+  const folder = mkdtempSync(join(tmpdir(), 'asm-e2e-proj-'));
+  for (const name of ['Invoices', 'Contracts', 'Plans']) {
+    mkdirSync(join(folder, name));
+    writeFileSync(join(folder, name, 'file.txt'), 'x');
+  }
+  const reg = await request.post('/api/projects', { data: { rootPath: folder, name: 'E2E Game' }, headers: { origin: 'http://127.0.0.1:47901' } });
+  expect(reg.status()).toBe(201);
+  await page.locator('.city-item', { hasText: 'E2E Game' }).getByRole('button', { name: 'Rooms' }).click();
+  const editor = page.getByRole('complementary', { name: 'Rooms' });
+  await expect(editor).toContainText('3 of at most 12 rooms');
+  await expect(editor.getByLabel('Folder of Contracts')).toHaveValue('Contracts');
+  await editor.getByLabel('Move Invoices to the other arm').click();
+  await editor.getByLabel('Name of room 1 on the east arm').fill('Drawings');
+  await editor.getByRole('button', { name: '+ Add room' }).first().click();
+  await expect(editor).toContainText('4 of at most 12 rooms');
+  await editor.getByLabel('Remove New room').click();
+  await editor.getByRole('button', { name: 'Save rooms' }).click();
+  await expect(editor).toContainText('Saved.');
+  await expect(editor.getByRole('button', { name: 'Save rooms' })).toBeDisabled();
+  await editor.getByLabel('Folder of Drawings').fill('Missing');
+  await editor.getByRole('button', { name: 'Save rooms' }).click();
+  await expect(editor).toContainText('does not exist');
+  errors.splice(errors.findIndex((e) => e.includes('400')), 1); // the browser logs the refused save
+  await editor.getByLabel('Close rooms').click();
   await page.getByRole('button', { name: 'City 3D' }).click();
 
   // V0.5: the command center starts a confirmed order (fake Claude Code CLI) and shows its progress.
-  const folder = mkdtempSync(join(tmpdir(), 'asm-e2e-proj-'));
-  const reg = await request.post('/api/projects', { data: { rootPath: folder, name: 'E2E Game' }, headers: { origin: 'http://127.0.0.1:47901' } });
-  expect(reg.status()).toBe(201);
   await page.getByRole('button', { name: 'Command', exact: true }).click();
   await page.getByLabel('Order project').selectOption({ label: 'E2E Game' });
   await page.getByLabel('Order', { exact: true }).fill('Plan the player refactor');
@@ -110,7 +122,16 @@ test('3D campus renders live demo data and inspection works', async ({ page, req
   // V1.0 settings: version, monitor status with a confirmation dialog (cancelled), and purge behind a typed phrase.
   await page.getByRole('button', { name: /Settings/ }).click();
   const settings = page.getByRole('complementary', { name: 'Settings' });
-  await expect(settings).toContainText('1.0.0');
+  await expect(settings).toContainText('1.1.0');
+  // V1.1: sounds can be switched off, the courtyard and room choices are listed per project.
+  const sounds = settings.getByLabel('Play sounds');
+  await expect(sounds).toBeChecked();
+  await sounds.uncheck();
+  await expect(settings.getByLabel('Sound volume')).toBeDisabled();
+  await sounds.check();
+  await expect(settings.getByLabel('E2E Game: Automatic')).toBeChecked();
+  await expect(settings.getByRole('button', { name: 'Edit rooms…' })).toBeVisible();
+  await expect(settings).toContainText('Updates are handled by the installed desktop app');
   await expect(settings).toContainText('Not installed'); // the sandbox Claude config has no plugin
   await settings.getByRole('button', { name: 'Install…' }).click();
   const confirmInstall = page.getByRole('dialog', { name: 'Confirm monitor install' });

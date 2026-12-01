@@ -67,7 +67,7 @@ export class ScanService {
     try {
       const assets = project.isDemo
         ? demoInventory(project, startedAt)
-        : (await scanProject(project.id, project.rootPath, { rules: this.projector.rulesFor(project.id), maxFiles: this.maxFiles })).assets;
+        : (await scanProject(project.id, project.rootPath, { rules: this.projector.rulesFor(project.id), strict: this.projector.isFolderProject(project.id), maxFiles: this.maxFiles })).assets;
       if (!this.repo.getProject(project.id)) return; // removed while scanning
       this.repo.replaceAssets(project.id, assets);
       result = { files: assets.length, bytes: assets.reduce((s, a) => s + a.size, 0), truncated: assets.length >= this.maxFiles, error: null };
@@ -87,7 +87,7 @@ export class ScanService {
     const rules = this.projector.rulesFor(project.id);
     const changes: { path: string; departmentId: DepartmentId }[] = [];
     for (const a of this.repo.allAssets(project.id)) {
-      const departmentId = classifyDepartment({ toolName: 'scan', target: a.path, projectRoot: null }, rules);
+      const departmentId = classifyDepartment({ toolName: 'scan', target: a.path, projectRoot: null, strict: this.projector.isFolderProject(project.id) }, rules);
       if (departmentId !== a.departmentId) changes.push({ path: a.path, departmentId });
     }
     this.repo.updateAssetDepartments(project.id, changes);

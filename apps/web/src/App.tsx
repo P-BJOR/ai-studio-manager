@@ -7,7 +7,7 @@ import { CityList } from './panels/CityList.tsx';
 import { DepartmentDetail } from './panels/DepartmentDetail.tsx';
 import { DepartmentGrid } from './panels/DepartmentGrid.tsx';
 import { EventFeed } from './panels/EventFeed.tsx';
-import { RulesEditor } from './panels/RulesEditor.tsx';
+import { RoomEditor } from './panels/RoomEditor.tsx';
 import { TaskBoard } from './panels/TaskBoard.tsx';
 import { CommandCenter } from './panels/CommandCenter.tsx';
 import { SettingsPanel } from './panels/SettingsPanel.tsx';
@@ -59,7 +59,7 @@ export function App() {
           </div>
           <AgentDetail />
           <DepartmentDetail />
-          <RulesEditor />
+          <RoomEditor />
           <SettingsPanel />
         </main>
       )}

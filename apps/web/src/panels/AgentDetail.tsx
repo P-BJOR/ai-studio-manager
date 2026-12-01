@@ -1,4 +1,4 @@
-import { departmentById } from '@asm/shared';
+import { roomInfo } from '../ui/rooms.ts';
 import { useStore } from '../data/store.ts';
 import { delegationOfSession } from '../data/selectors.ts';
 import { ProvenanceBadge, StateBadge } from '../ui/Badges.tsx';
@@ -47,7 +47,7 @@ export function AgentDetail() {
           </>
         )}
         <dt>Department</dt>
-        <dd>{agent.departmentId ? departmentById(agent.departmentId)?.name : '—'} <span className="hint">(inferred)</span></dd>
+        <dd>{agent.departmentId ? roomInfo(project?.layout, agent.departmentId).name : '—'} <span className="hint">(inferred)</span></dd>
         <dt>City</dt>
         <dd>{project?.name ?? 'Unassigned'}</dd>
         <dt>Working dir</dt>
@@ -102,7 +102,7 @@ export function AgentDetail() {
               <b>{a.toolName}</b>
               {a.commandHead && <span className="tag">{a.commandHead}</span>}
               <span className="mono" title={a.target ?? ''}>{fileName(a.target)}</span>
-              <span className="hint">{departmentById(a.departmentId)?.short}</span>
+              <span className="hint">{roomInfo(project?.layout, a.departmentId).short}</span>
               <span>{a.ok === null ? '…' : a.ok ? '✓' : '✖'}</span>
             </li>
           ))}

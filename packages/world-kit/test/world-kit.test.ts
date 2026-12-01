@@ -21,6 +21,7 @@ import {
   PARK_HEIGHT,
   mulberry32,
   STUDIO_BLUEPRINT,
+  studioBlueprint,
   STUDIO_SIZE,
   worldToCell,
   worldToHex,
@@ -205,5 +206,53 @@ describe('city colours', () => {
     expect(cityColor(0)).toBe(CITY_PALETTE[0]);
     expect(cityColor(CITY_PALETTE.length)).toBe(CITY_PALETTE[0]);
     expect(cityColor(1)).not.toBe(cityColor(0));
+  });
+});
+
+describe('studio blueprint from room counts (ADR-038)', () => {
+  const classic = [
+    'ccccmmmdddddpppssss', 'ccccmmmdddddpppssss', 'ccCcmMmddDddpPpsSss', 'aaaa...........aaaa', 'aaaa....___....aaaa',
+    'wwww.,,,,,,,,,.llll', 'wwwW.,,,,,,,,,.Llll', 'wwww.,,,,,,,,,.llll', 'kkkk.,,,,,,,,,.gggg', 'kkkK.,,,,,,,,,.Gggg', 'kkkk.,,,,,,,,,.gggg',
+    'nnnn.,,,,,,,,,.uuuu', 'nnnN.,,,,*,,,,.Uuuu', 'nnnn.,,,***,,,.uuuu', 'oooo.,,,,*,,,,.vvvv', 'oooO.,,,,,,,,,.Vvvv', 'oooo.,,,,,,,,,.vvvv',
+    'bbbb.,,,,,,,,,.iiii', 'bbbB.,,,,,,,,,.Iiii', 'bbbb.,,,,,,,,,.iiii', 'eeee.,,,,,,,,,.qqqq', 'eeeE.,,,,,,,,,.Qqqq', 'eeee=,,,,,,,,,=qqqq',
+  ];
+
+  it('is identical to the classic blueprint with six rooms on each arm', () => {
+    expect(studioBlueprint(6, 6)).toEqual(classic);
+    expect(STUDIO_BLUEPRINT).toEqual(classic);
+  });
+
+  it('shrinks with fewer rooms, never below two rooms of height, never past six per arm', () => {
+    expect(studioBlueprint(3, 3)).toHaveLength(5 + 9);
+    expect(studioBlueprint(1, 1)).toHaveLength(5 + 6);
+    expect(studioBlueprint(0, 0)).toHaveLength(5 + 6);
+    expect(studioBlueprint(9, 9)).toEqual(classic);
+    for (const [w, e] of [[6, 6], [4, 2], [1, 5], [0, 3], [3, 3]] as const) for (const row of studioBlueprint(w, e)) expect(row).toHaveLength(STUDIO_SIZE.width);
+  });
+
+  it('gives each arm its own end door and keeps one fountain in the courtyard', () => {
+    const plan = studioBlueprint(4, 2);
+    expect(plan.join('').split('=')).toHaveLength(3);
+    expect(plan.join('').split('*')).toHaveLength(6);
+    expect(plan[plan.length - 1]).toContain(',');
+  });
+
+  it('builds rooms from a layout: slot ids, labels order and a smaller building', () => {
+    const layout = {
+      west: [{ id: 'props', label: 'Invoices', folder: 'invoices' }, { id: 'ui', label: 'Contracts', folder: 'contracts' }],
+      east: [{ id: 'qa', label: 'Plans', folder: 'plans' }],
+    } as const;
+    const city = buildCityLayout('p', { x: 0, z: 0 }, 1, 'project', { west: [...layout.west], east: [...layout.east] });
+    expect(city.depth).toBeLessThan(STUDIO_SIZE.depth);
+    const rooms = city.rooms.filter((r) => r.departmentId !== 'hq').map((r) => r.departmentId).sort();
+    expect(rooms).toEqual(['props', 'qa', 'ui']);
+    const props = departmentPosition(city, 'props');
+    const ui = departmentPosition(city, 'ui');
+    const qa = departmentPosition(city, 'qa');
+    expect(props.x).toBeLessThan(city.centerX);
+    expect(qa.x).toBeGreaterThan(city.centerX);
+    expect(ui.z).toBeGreaterThan(props.z);
+    // a department without a room falls back to the fountain
+    expect(departmentPosition(city, 'vfx')).toEqual({ ...loungePosition(city), y: expect.any(Number) });
   });
 });

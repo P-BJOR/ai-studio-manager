@@ -1,6 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '../data/store.ts';
+import { playSound } from '../audio/synth.ts';
 import { formatBytes } from '../ui/AssetThumb.tsx';
+import { ShowcaseSettings } from './ShowcaseSettings.tsx';
+import { UpdateSettings } from './UpdateControls.tsx';
 
 interface MonitorStatus {
   installed: boolean;
@@ -48,6 +51,10 @@ export function SettingsPanel() {
   const [phrase, setPhrase] = useState('');
   const [message, setMessage] = useState<string | null>(null);
   const desktop = typeof window !== 'undefined' ? window.asmDesktop : undefined;
+  const soundOn = useStore((st) => st.soundOn);
+  const soundVolume = useStore((st) => st.soundVolume);
+  const allProjects = useStore((st) => st.projects);
+  const projects = useMemo(() => Object.values(allProjects).filter((pr) => !pr.isDemo), [allProjects]);
 
   const reload = () =>
     call<SettingsInfo>('GET', '/api/settings')
@@ -128,6 +135,63 @@ export function SettingsPanel() {
         </label>
       ) : (
         <p className="hint">Start with Windows is available in the desktop app.</p>
+      )}
+
+      <h3>Updates</h3>
+      <UpdateSettings />
+
+      <h3>Sounds</h3>
+      <label className="setting-row">
+        <input type="checkbox" aria-label="Play sounds" checked={soundOn} onChange={(e) => useStore.getState().setSoundOn(e.target.checked)} /> Play small sounds{' '}
+        <span className="hint">(something needs you, a step is done, everything is done)</span>
+      </label>
+      <label className="setting-row">
+        Volume
+        <input
+          type="range"
+          aria-label="Sound volume"
+          min={0}
+          max={1}
+          step={0.05}
+          value={soundVolume}
+          disabled={!soundOn}
+          onChange={(e) => useStore.getState().setSoundVolume(Number(e.target.value))}
+          onMouseUp={() => playSound('step', soundVolume)}
+        />
+        <span className="hint">{Math.round(soundVolume * 100)} %</span>
+      </label>
+      <div className="card-actions">
+        {(['attention', 'step', 'done'] as const).map((n) => (
+          <button key={n} className="ghost" disabled={!soundOn} onClick={() => playSound(n, soundVolume)}>
+            ▶ {n === 'attention' ? 'Needs you' : n === 'step' ? 'Step done' : 'All done'}
+          </button>
+        ))}
+      </div>
+
+      <h3>Rooms</h3>
+      {projects.length === 0 ? (
+        <p className="hint">Register a project folder to get a studio with rooms from its folders.</p>
+      ) : (
+        <ul className="plain">
+          {projects.map((pr) => (
+            <li key={pr.id}>
+              {pr.name}{' '}
+              <span className="hint">
+                {pr.layout ? pr.layout.west.length + pr.layout.east.length : 0} rooms
+              </span>{' '}
+              <button className="link" onClick={() => useStore.getState().openRules(pr.id)}>
+                Edit rooms…
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <h3>Courtyard</h3>
+      {projects.length === 0 ? (
+        <p className="hint">The fountain and the models of a project appear once it is registered.</p>
+      ) : (
+        projects.map((pr) => <ShowcaseSettings key={pr.id} project={pr} />)
       )}
 
       <h3>Monitor plugin</h3>

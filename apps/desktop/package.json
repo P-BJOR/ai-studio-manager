@@ -1,6 +1,6 @@
 {
   "name": "@asm/desktop",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "AI Studio Manager desktop app (Electron shell, ADR-034)",
@@ -27,6 +27,7 @@
     "asar": false,
     "files": [
       "main.mjs",
+      "updater.mjs",
       "preload.cjs",
       "package.json"
     ],
@@ -75,7 +76,17 @@
       "license": "build/legal/LICENSE-AND-DISCLAIMER.txt",
       "artifactName": "AI-Studio-Manager-Setup-${version}.${ext}"
     },
-    "publish": null
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "P-BJOR",
+        "repo": "ai-studio-manager",
+        "releaseType": "release"
+      }
+    ]
   },
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  }
 }

@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
-  DEPARTMENTS,
-  departmentById,
   isDelegationActive,
   type AuditEntry,
   type Delegation,
@@ -13,6 +11,7 @@ import {
 import { api } from '../data/api.ts';
 import { useStore } from '../data/store.ts';
 import { relTime, useNow } from '../ui/format.ts';
+import { layoutOf, roomInfo, roomsOf } from '../ui/rooms.ts';
 
 const MODE_TEXT: Record<DelegationMode, { title: string; detail: string }> = {
   plan: { title: 'Plan only', detail: 'Reads and plans. Never changes files.' },
@@ -104,7 +103,7 @@ function OrderForm({ projects, onReview }: { projects: Project[]; onReview(d: Dr
         </select>
         <select aria-label="Order department" value={departmentId} onChange={(e) => setDepartmentId(e.target.value as DepartmentId | '')}>
           <option value="">Any department</option>
-          {DEPARTMENTS.map((d) => (
+          {roomsOf(layoutOf(projects.find((p) => p.id === chosen))).map((d) => (
             <option key={d.id} value={d.id}>{d.name}</option>
           ))}
         </select>
@@ -150,7 +149,7 @@ function ConfirmStart({ draft, project, onClose }: { draft: Draft; project: Proj
           <dt>Folder</dt>
           <dd className="mono">{project?.rootPath}</dd>
           <dt>Department</dt>
-          <dd>{draft.departmentId ? departmentById(draft.departmentId)?.name : 'Any'}</dd>
+          <dd>{draft.departmentId ? roomInfo(layoutOf(project), draft.departmentId).name : 'Any'}</dd>
           <dt>Permission</dt>
           <dd className={draft.mode === 'edit' ? 'warn-text' : ''}>
             <b>{MODE_TEXT[draft.mode].title}</b>: {MODE_TEXT[draft.mode].detail} Shell commands are off.
@@ -209,7 +208,7 @@ function DelegationView({ d, now }: { d: Delegation; now: number }) {
         <StatusBadge status={d.status} />
         <span>
           <b>{project?.name ?? 'Removed project'}</b>
-          {d.departmentId && <span className="hint"> · {departmentById(d.departmentId)?.name}</span>}
+          {d.departmentId && <span className="hint"> · {roomInfo(layoutOf(project), d.departmentId).name}</span>}
           <span className="hint"> · {MODE_TEXT[d.mode].title}</span>
         </span>
         <span className="hint">

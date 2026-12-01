@@ -46,6 +46,9 @@ export interface CampusBuild {
 
 const F = FLOOR_HEIGHT;
 
+/** Studios whose fountain carries a statue, for the build in progress. */
+let STATUE_CITIES: ReadonlySet<string> = new Set();
+
 /** The Blender campus kit for the build in progress (buildCampus is synchronous). */
 let KIT: CampusKit | null = null;
 /** Builder for the status-lit centrepiece parts, and their vertex ranges per room. */
@@ -540,6 +543,7 @@ function lobbyFurniture(b: PartBuilder, layout: CityLayout, cityIndex: number): 
  * and trees, with paths from the door to the fountain and on to the open end of the horseshoe.
  */
 function parkFurniture(b: PartBuilder, layout: CityLayout, cityColor: string): void {
+  const statue = STATUE_CITIES.has(layout.key);
   // The courtyard itself, without the doorsteps outside the end doors.
   const park = layout.tiles.filter((t) => t.kind === 'park' && t.z < layout.centerZ + layout.depth / 2 - 0.5);
   if (park.length === 0) return;
@@ -563,9 +567,12 @@ function parkFurniture(b: PartBuilder, layout: CityLayout, cityColor: string): v
   b.cyl('solid', CAMPUS.stone, 0.2, 0.26, 0.38, fx, P, fz, 16);
   b.cyl('solid', CAMPUS.stone, 0.55, 0.42, 0.06, fx, P + 0.38, fz, 24);
   b.cyl('solid', CAMPUS.water, 0.5, 0.5, 0.012, fx, P + 0.43, fz, 24);
-  b.cyl('solid', CAMPUS.stone, 0.1, 0.14, 0.22, fx, P + 0.42, fz, 12);
-  b.cyl('glow', '#d4eef8', 0.035, 0.05, 0.32, fx, P + 0.62, fz, 8);
-  b.blob('glow', '#e6f6fc', 0.07, fx, P + 0.95, fz, 0.7);
+  if (!statue) {
+    // The jet; a statue of the main character takes its place when the project has one (ADR-039).
+    b.cyl('solid', CAMPUS.stone, 0.1, 0.14, 0.22, fx, P + 0.42, fz, 12);
+    b.cyl('glow', '#d4eef8', 0.035, 0.05, 0.32, fx, P + 0.62, fz, 8);
+    b.blob('glow', '#e6f6fc', 0.07, fx, P + 0.95, fz, 0.7);
+  }
   // Benches facing the fountain, clear of the two paths.
   for (const deg of [0, 35, 145, 180, 215, 325]) {
     const a = (deg * Math.PI) / 180;
@@ -810,8 +817,9 @@ function islandBody(hw: number, hd: number, r: number, depth: number): ExtrudeGe
 }
 
 /** Builds the whole campus: studios with their parks, reception, islands and bridges. */
-export function buildCampus(cities: CityModel[], kit: CampusKit | null = null): CampusBuild {
+export function buildCampus(cities: CityModel[], kit: CampusKit | null = null, statueCities: ReadonlySet<string> = new Set()): CampusBuild {
   KIT = kit;
+  STATUE_CITIES = statueCities;
   NEON = new PartBuilder();
   NEON_RANGES = [];
   NEON_VERTS = 0;

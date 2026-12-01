@@ -1,4 +1,5 @@
-import { departmentById } from '@asm/shared';
+import type { DepartmentId } from '@asm/shared';
+import { roomInfo } from '../ui/rooms.ts';
 import { useStore } from '../data/store.ts';
 import { ProvenanceBadge, StateBadge } from '../ui/Badges.tsx';
 import { agentLabel, fileName, relTime, useNow } from '../ui/format.ts';
@@ -11,7 +12,8 @@ export function DepartmentDetail() {
   const now = useNow();
   const sel = state.selectedDepartment;
   if (!sel) return null;
-  const dept = departmentById(sel.departmentId)!;
+  const project = sel.cityKey && sel.cityKey !== UNASSIGNED_KEY ? state.projects[sel.cityKey] : undefined;
+  const dept = roomInfo(project?.layout, sel.departmentId as DepartmentId);
   const inCity = (sessionId: string) => {
     if (sel.cityKey === null) return true;
     const projectId = state.sessions[sessionId]?.projectId ?? null;
@@ -22,7 +24,6 @@ export function DepartmentDetail() {
     (a) => a.state !== 'offline' && a.state !== 'idle' && a.departmentId === sel.departmentId && inCity(a.sessionId),
   );
   const activities = state.activities.filter((a) => a.departmentId === sel.departmentId && inCity(a.sessionId)).slice(0, 40);
-  const project = sel.cityKey && sel.cityKey !== UNASSIGNED_KEY ? state.projects[sel.cityKey] : undefined;
   const notes = Object.values(state.notes).filter(
     (n) => n.status === 'open' && n.departmentId === sel.departmentId && (sel.cityKey === null || n.projectId === null || n.projectId === sel.cityKey),
   );
@@ -43,7 +44,7 @@ export function DepartmentDetail() {
         <dd>{agents.length}</dd>
         <dt>Mapping</dt>
         <dd>
-          <ProvenanceBadge value="inferred" /> from file paths and agent types
+          <ProvenanceBadge value="inferred" /> {project?.layout ? 'from the folder linked to this room' : 'from file paths and agent types'}
         </dd>
       </dl>
 
@@ -99,9 +100,9 @@ export function DepartmentDetail() {
         </ul>
       )}
 
-      <h3>{sel.departmentId === 'warehouse' ? 'Asset inventory (all departments)' : 'Assets'}</h3>
+      <h3>{sel.departmentId === 'warehouse' && !project?.layout ? 'Asset inventory (all departments)' : 'Files'}</h3>
       {project ? (
-        <AssetList projectId={project.id} department={sel.departmentId === 'warehouse' ? null : sel.departmentId} />
+        <AssetList projectId={project.id} department={sel.departmentId === 'warehouse' && !project?.layout ? null : (sel.departmentId as DepartmentId)} />
       ) : (
         <p className="hint">Select a registered project to see its files.</p>
       )}
