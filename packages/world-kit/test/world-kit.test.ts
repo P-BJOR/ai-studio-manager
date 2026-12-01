@@ -76,7 +76,8 @@ describe('studio blueprint', () => {
     expect(Math.abs(departmentPosition(city, 'characters').z - departmentPosition(city, 'enemies').z)).toBe(3);
     expect(Math.abs(departmentPosition(city, 'ui').z - departmentPosition(city, 'vfx').z)).toBe(3);
     // the courtyard between the arms is an open park with the fountain where idle agents gather
-    const park = city.tiles.filter((t) => t.kind === 'park');
+    // the doorsteps outside the end doors (south of the footprint) are not part of the courtyard
+    const park = city.tiles.filter((t) => t.kind === 'park' && t.z < city.centerZ + city.depth / 2 - 0.5);
     expect(park.length).toBeGreaterThan(100);
     expect(park.every((t) => t.x > city.centerX - 5 && t.x < city.centerX + 5)).toBe(true);
     expect(city.gatherRadius).toBe(GATHER_RADIUS);

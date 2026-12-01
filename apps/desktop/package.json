@@ -10,7 +10,7 @@
     "start": "electron .",
     "build:server": "vite build --config vite.server.config.ts",
     "prepare:resources": "node tools/prepare-resources.mjs",
-    "dist": "npm run build:server && npm run prepare:resources && electron-builder --win --publish never"
+    "dist": "npm run build:server && npm run prepare:resources && electron-builder --win --publish never && node tools/checksum.mjs"
   },
   "devDependencies": {
     "electron": "45.5.0",
@@ -72,7 +72,8 @@
       "createStartMenuShortcut": true,
       "shortcutName": "AI Studio Manager",
       "deleteAppDataOnUninstall": false,
-      "license": "build/legal/LICENSE-AND-DISCLAIMER.txt"
+      "license": "build/legal/LICENSE-AND-DISCLAIMER.txt",
+      "artifactName": "AI-Studio-Manager-Setup-${version}.${ext}"
     },
     "publish": null
   },

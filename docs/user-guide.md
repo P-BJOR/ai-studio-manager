@@ -4,7 +4,7 @@ AI Studio Manager shows your Claude Code work as a studio campus. Each registere
 
 ## Install
 
-1. Run `AI Studio Manager Setup 1.0.0.exe`. It is built with `npm run desktop:dist` and lands in `apps/desktop/dist/`.
+1. Download `AI-Studio-Manager-Setup-1.0.0.exe` from the project's GitHub releases (or build it with `npm run desktop:dist`; it lands in `apps/desktop/dist/`) and run it.
 2. The installer is **not code-signed**, so Windows SmartScreen may say "Windows protected your PC". Choose **More info → Run anyway**.
 3. Read and accept the licence and disclaimer: the software is free (MIT License), provided as is, and used at your own risk.
 4. The app installs for your user only. It needs no administrator rights, and you can choose the folder. It creates a desktop shortcut and a Start menu shortcut.

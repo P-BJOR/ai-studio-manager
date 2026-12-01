@@ -4,16 +4,25 @@ A local, standalone visual manager for AI-first game development. Each game proj
 
 **Status:** V1.0 (Gate 6 pending). A Windows desktop app with a tray icon, built on live monitoring on a 3D studio campus, a 2D Ops view, a read-only project inventory with previews, a task board, per-project department rules and a command center that starts confirmed Claude Code sessions. See [docs/v1.0-verification.md](docs/v1.0-verification.md) and the [user guide](docs/user-guide.md).
 
-![Style frame](docs/images/style-frame-v1.png)
+![The studio campus with demo data](docs/images/campus-v1.png)
 
-## Desktop app (Windows)
+## Download (Windows 10 or 11)
+
+1. Open the [latest release](../../releases/latest) and download `AI-Studio-Manager-Setup-1.0.0.exe`.
+2. Optionally check it against `SHA256SUMS.txt` from the same release: `Get-FileHash .\AI-Studio-Manager-Setup-1.0.0.exe`.
+3. Run it. The installer is not code-signed, so SmartScreen asks once: **More info → Run anyway**.
+4. Accept the licence, install (current user only, no administrator rights) and start the app. A short guided tour opens the first time.
+
+Press **Start demo** to try it without anything else installed. Live monitoring and the command center need [Claude Code](https://claude.com/claude-code), installed and signed in by you; install the monitor plugin from **⚙ Settings**. See the [user guide](docs/user-guide.md), the [privacy statement](docs/privacy.md) and the [disclaimer](DISCLAIMER.md).
+
+## Build the desktop app from source
 
 ```powershell
 npm install
 npm run desktop:dist
 ```
 
-This builds `apps/desktop/dist/AI Studio Manager Setup 1.0.0.exe`, a per-user installer (no administrator rights, not code-signed, so SmartScreen asks once). The app keeps running in the tray, can start with Windows (off by default), and installs or removes the monitor plugin from **⚙ Settings** after a confirmation. `npm run desktop` runs the desktop shell from the source tree without installing. See [docs/user-guide.md](docs/user-guide.md).
+This builds `apps/desktop/dist/AI-Studio-Manager-Setup-1.0.0.exe` and `SHA256SUMS.txt`, a per-user installer (no administrator rights, not code-signed, so SmartScreen asks once). The app keeps running in the tray, can start with Windows (off by default), and installs or removes the monitor plugin from **⚙ Settings** after a confirmation. `npm run desktop` runs the desktop shell from the source tree without installing. See [docs/user-guide.md](docs/user-guide.md).
 
 ## Quick start (development)
 
@@ -43,7 +52,7 @@ The plugin's hooks run asynchronously, always exit 0, and send only metadata to 
 Claude Code (Desktop / CLI) ─ async hooks ─► emit.mjs ─► 127.0.0.1:47821/ingest ─► SQLite (event log → state)
                                                          └─(app closed)─► spool.jsonl ─┘
 ~/.claude/sessions registry (read-only, inferred) ─────────────────────────────────┘
-Server ─ WebSocket ─► React Ops view (2D now, 3D city in V0.2)
+Server ─ WebSocket ─► web client (3D studio campus, Ops 2D, Board, Command)
 ```
 
 Runtime data lives in `%LOCALAPPDATA%\AIStudioManager\`. Registered game projects are only read, never written.

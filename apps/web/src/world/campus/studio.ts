@@ -540,7 +540,8 @@ function lobbyFurniture(b: PartBuilder, layout: CityLayout, cityIndex: number): 
  * and trees, with paths from the door to the fountain and on to the open end of the horseshoe.
  */
 function parkFurniture(b: PartBuilder, layout: CityLayout, cityColor: string): void {
-  const park = layout.tiles.filter((t) => t.kind === 'park');
+  // The courtyard itself, without the doorsteps outside the end doors.
+  const park = layout.tiles.filter((t) => t.kind === 'park' && t.z < layout.centerZ + layout.depth / 2 - 0.5);
   if (park.length === 0) return;
   const P = PARK_HEIGHT;
   const { x: fx, z: fz } = layout.lounge;

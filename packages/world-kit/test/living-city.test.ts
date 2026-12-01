@@ -57,6 +57,18 @@ describe('findPath', () => {
     }
   });
 
+  it('has a closed facade beside each end door, never a step straight into the courtyard', () => {
+    const doors = city.tiles.filter((t) => t.zone === '=');
+    expect(doors).toHaveLength(2);
+    for (const door of doors) {
+      const side = city.tiles.find((t) => t.zone === ',' && t.j === door.j && Math.abs(t.i - door.i) === 1)!;
+      const x = (door.x + side.x) / 2;
+      expect(city.walls.some((w) => w.x1 === x && w.x2 === x && (w.z1 + w.z2) / 2 === door.z)).toBe(true);
+      const path = findPath(city, door, side);
+      expect(path.map((t) => t.j)).toContain(door.j + 1);
+    }
+  });
+
   it('walks from one room to another through both doors and the hall', () => {
     const path = findPath(city, cellOf('warehouse'), cellOf('environment'));
     const doors = path.filter((t) => t.door).map((t) => t.zone);

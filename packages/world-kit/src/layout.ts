@@ -21,8 +21,8 @@ export const PARK_HEIGHT = 0.01;
  *   HQ rooms: `c` conference, `m` meeting, `d` Director's office (Main Chat), `p` project management,
  *   `s` planning and strategy · `a` admin desks in the lobby
  *   `.` lobby and arm corridors · `_` main door (opens to the park)
- *   `=` end doors at the tips of both arms (open to the park and to the island), so agents in the
- *   far rooms reach the park without walking round through the lobby
+ *   `=` end doors at the tips of both arms (open to the island only; the side towards the courtyard is
+ *   facade), so agents in the far rooms step out and round the corner into the park
  *   `,` courtyard park (outdoors) · `*` fountain (not walkable)
  *   west arm, art and content: `w` asset review (warehouse), `k` characters (and NPC), `n` mobs
  *   (enemies), `o` props, `b` buildings, `e` environment
@@ -188,7 +188,8 @@ export function worldToCell(x: number, z: number): { i: number; j: number } {
 export function wallBetween(a: CityTile, b: CityTile): boolean {
   if (groupOf(a.zone) === groupOf(b.zone)) return false;
   // The main door and the end doors join the building and the park.
-  const door = (z: string) => z === '_' || z === '=';
+  // An end door opens only along the arm (south), never sideways into the courtyard.
+  const door = (z: string) => z === '_' || (z === '=' && a.i === b.i);
   if ((door(a.zone) && groupOf(b.zone) === 'park') || (door(b.zone) && groupOf(a.zone) === 'park')) return false;
   if (a.door && OPEN_ZONES.has(b.zone)) return false;
   if (b.door && OPEN_ZONES.has(a.zone)) return false;
@@ -273,6 +274,17 @@ export function buildCityLayout(key: string, center: { x: number; z: number }, s
       byKey.set(cellKey(i, j), t);
     });
   });
+
+  // Outdoor doorstep: one park cell in front of each end door and one beside it, towards the courtyard,
+  // so walkers can leave by the door and turn into the park. Outside the building footprint.
+  for (const t of tiles.filter((c) => c.zone === '=')) {
+    const inward = byKey.has(cellKey(t.i + 1, t.j)) && byKey.get(cellKey(t.i + 1, t.j))!.zone === ',' ? 1 : -1;
+    for (const i of [t.i, t.i + inward]) {
+      const step: CityTile = { i, j: t.j + 1, x: i * TILE_SIZE, z: (t.j + 1) * TILE_SIZE, kind: 'park', zone: ',', departmentId: null, door: false, walkable: true, height: PARK_HEIGHT, variant: 0 };
+      tiles.push(step);
+      byKey.set(cellKey(step.i, step.j), step);
+    }
+  }
 
   // Walls on every cell edge a walker cannot cross; facade on every edge to the outside except the lobby front.
   const walls: WallSegment[] = [];

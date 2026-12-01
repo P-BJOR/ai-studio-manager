@@ -233,3 +233,8 @@ Format: one entry per decision. Status: `Proposed` → `Accepted` / `Rejected` /
 - **Status:** Accepted (2026-12-01, Director). Amends ADR-027 and ADR-028.
 - **Decision:** The decorative R&D Lab (its island, footbridge and label) is removed from the campus. The campus shows only project studios and the reception.
 - **Consequences:** One island and bridge fewer to draw; nothing else used the pavilion.
+
+### ADR-037: End doors open only to the outside of the arm
+- **Status:** Accepted (2026-12-01, Director fault report). Amends ADR-029.
+- **Decision:** The courtyard side of each arm end-door cell is facade. A doorstep of two outdoor park cells outside the footprint lets walkers leave by the end door and turn into the courtyard.
+- **Consequences:** No hole in the facade; the shortcut from the far rooms to the park is kept.
