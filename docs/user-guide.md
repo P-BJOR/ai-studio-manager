@@ -1,6 +1,6 @@
 # User guide: AI Studio Manager 1.0
 
-AI Studio Manager shows your Claude Code work as a studio campus. Each registered game project is a horseshoe-shaped studio on its own island. Departments are rooms, and Claude Code sessions are workers in those rooms. Everything runs on this computer.
+AI Studio Manager shows your Claude Code work as a studio campus. Each registered project is a horseshoe-shaped studio on its own island. Rooms are the project's folders, and Claude Code sessions are workers in those rooms. Everything runs on this computer.
 
 ## Install
 

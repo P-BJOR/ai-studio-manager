@@ -1,8 +1,8 @@
 # AI Studio Manager
 
-A local, standalone visual manager for AI-first game development. Each game project becomes a studio building on a modern AI game-studio campus; each production department is a room in that studio; each active Claude Code agent is a worker in those rooms, driven by real session activity.
+A local, standalone visual manager for AI-driven project work of any kind: a game, a house design, a budget, research. Each project becomes a studio building on its own island; every main folder of the project is a room in that studio; each active Claude Code agent is a worker who walks to the room of the folder it works in, driven by real session activity. It gives whoever leads the work an overview of what happens where and when.
 
-**Status:** V1.1. A Windows desktop app with a tray icon, built on live monitoring on a 3D studio campus, a 2D Ops view, a read-only project inventory with previews, a task board, per-project department rules and a command center that starts confirmed Claude Code sessions. See [docs/v1.1-verification.md](docs/v1.1-verification.md) and the [user guide](docs/user-guide.md).
+**Status:** V1.1. A Windows desktop app with a tray icon, built on live monitoring on a 3D studio campus, a 2D Ops view, a read-only project inventory with previews, a task board, rooms that follow the project's folders and a command center that starts confirmed Claude Code sessions. See [docs/v1.1-verification.md](docs/v1.1-verification.md) and the [user guide](docs/user-guide.md).
 
 ![The studio campus with demo data](docs/images/campus-v1.png)
 
@@ -64,7 +64,7 @@ Claude Code (Desktop / CLI) ─ async hooks ─► emit.mjs ─► 127.0.0.1:478
 Server ─ WebSocket ─► web client (3D studio campus, Ops 2D, Board, Command)
 ```
 
-Runtime data lives in `%LOCALAPPDATA%\AIStudioManager\`. Registered game projects are only read, never written.
+Runtime data lives in `%LOCALAPPDATA%\AIStudioManager\`. Registered projects are only read, never written.
 
 ## Documents
 
